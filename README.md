@@ -69,7 +69,7 @@ flowchart LR
 
 ## 🗄 数据库设计
 
-数据库脚本：`sql/course_sys.sql`（建库 + 建表 + 初始数据）
+数据库脚本：`sql/course_sys.sql`（建库 + 建表 + 初始数据）。**完整 ER 图、字段说明与设计取舍见 [docs/database.md](docs/database.md)。**
 
 | 表名 | 说明 |
 |---|---|
@@ -173,6 +173,33 @@ CourseHub
 | GET | `/chart/scoreDistribution` | 成绩分数段分布 |
 | GET | `/log/operationList`、`/log/accessList` | 操作日志 / 访问日志 |
 | GET/POST | `/log/operationExport`、`/log/operationImport` | 日志 Excel 导出 / 导入 |
+
+## 📚 进阶文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/database.md](docs/database.md) | 9 张表的 ER 图、字段说明、4 处刻意取舍（联合主键选课、菜单即权限、日志不外键、两种删除策略）、索引现状与下一步 |
+| [docs/auth-flow.md](docs/auth-flow.md) | 登录、权限校验、日志双通道三张时序图 + Excel 导入导出流程，含每个分支的代码落点 |
+
+## ❓ 常见问题
+
+**启动报 `Unknown database 'course_sys'`**
+先执行建库脚本，再启动：`mysql -u root -p < sql/course_sys.sql`。
+
+**登录一直提示验证码错误**
+验证码存在 Session 里，**同一浏览器开多个登录页会互相覆盖**，只留一个标签页重试。另外确认没有禁用 Cookie。
+
+**页面中文乱码**
+三处都要是 `utf8mb4`：建库语句（脚本里已指定）、连接串（`characterEncoding=utf8&useUnicode=true`）、以及 `server.servlet.encoding.charset=UTF-8`。
+
+**8080 被占用**
+`application.yml` 里改 `server.port`，或启动时加 `--server.port=8081`。
+
+**数据库账号密码在哪改**
+`src/main/resources/application.yml` 的 `spring.datasource` 段，Druid 连接池参数同样在此处外置，未硬编码在 Java 里。
+
+**Excel 导入报错**
+导入文件必须和汇出的模板表头一致；不一致的行会被收集成错误清单返回页面上，不会整批失败。
 
 ## 📝 设计说明
 
