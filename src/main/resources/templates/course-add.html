@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>新增课程</title>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:400px;margin:30px auto;}
+        .form-item{margin-bottom:15px;}
+        label{display:inline-block;width:80px;}
+        input,select{width:280px;padding:6px;box-sizing:border-box;}
+        button{padding:8px 20px;background:#409EFF;color:#fff;border:none;border-radius:3px;cursor:pointer;}
+        .btn-cancel{padding:8px 20px;background:#909399;color:#fff;border-radius:3px;text-decoration:none;font-size:13px;margin-left:10px;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>新增课程</h3>
+    <form th:action="@{/course/add}" method="post">
+        <div class="form-item">
+            <label>课程名称</label>
+            <input type="text" name="cname" required>
+        </div>
+        <div class="form-item">
+            <label>学分</label>
+            <input type="number" step="0.5" name="credit">
+        </div>
+        <div class="form-item">
+            <label>授课教师</label>
+            <select name="tid" id="tid">
+                <option value="">加载中...</option>
+            </select>
+        </div>
+        <div class="form-item">
+            <button type="submit">保存</button>
+            <a th:href="@{/course/list}" class="btn-cancel">返回</a>
+        </div>
+    </form>
+</div>
+<script>
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/course/api/teachers", true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            var list = JSON.parse(xhr.responseText);
+            var html = "<option value=''>请选择教师</option>";
+            for (var i = 0; i < list.length; i++) {
+                html += "<option value='" + list[i].tid + "'>" + list[i].tname + "</option>";
+            }
+            document.getElementById("tid").innerHTML = html;
+        }
+    };
+    xhr.send();
+</script>
+</body>
+</html>

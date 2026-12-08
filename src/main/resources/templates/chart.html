@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>数据统计图表</title>
+    <script th:src="@{/js/echarts.min.js}"></script>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:95%;margin:20px auto;}
+        .chart-box{width:100%;height:400px;margin:20px 0;border:1px solid #eee;border-radius:5px;}
+        h3{border-left:4px solid #409EFF;padding-left:10px;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.username}">user</span>
+    </span>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>各课程选课人数（柱状图）</h3>
+    <div id="chartBar" class="chart-box"></div>
+
+    <h3>成绩分布（饼图）</h3>
+    <div id="chartPie" class="chart-box"></div>
+</div>
+
+<script>
+var chartBar = echarts.init(document.getElementById('chartBar'));
+var xhr1 = new XMLHttpRequest();
+xhr1.open("GET", "/chart/courseEnroll", true);
+xhr1.onreadystatechange = function () {
+    if (xhr1.readyState === 4 && xhr1.status === 200) {
+        var data = JSON.parse(xhr1.responseText);
+        var names = data.map(function (d) { return d.cname; });
+        var counts = data.map(function (d) { return d.cnt; });
+
+        chartBar.setOption({
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: names, axisLabel: { interval: 0 } },
+            yAxis: { type: 'value', name: '选课人数' },
+            series: [{
+                name: '选课人数',
+                type: 'bar',
+                data: counts,
+                itemStyle: {
+                    color: function (params) {
+                        var colors = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#909399', '#8E44AD'];
+                        return colors[params.dataIndex % colors.length];
+                    }
+                },
+                label: { show: true, position: 'top' }
+            }]
+        });
+    } else if (xhr1.readyState === 4) {
+        chartBar.setOption({
+            title: { text: '暂无选课数据', left: 'center', top: 'center', textStyle: { color: '#999' } }
+        });
+    }
+};
+xhr1.send();
+
+var chartPie = echarts.init(document.getElementById('chartPie'));
+
+var xhr2 = new XMLHttpRequest();
+xhr2.open("GET", "/chart/scoreDistribution", true);
+xhr2.onreadystatechange = function () {
+    if (xhr2.readyState === 4 && xhr2.status === 200) {
+        var res = JSON.parse(xhr2.responseText);
+        var dist = res.data || [];
+        var pieData = dist.map(function (d) {
+            return { name: d.level, value: d.cnt };
+        });
+
+        var colorsMap = { '优秀': '#67C23A', '良好': '#409EFF', '及格': '#E6A23C', '不及格': '#F56C6C' };
+
+        chartPie.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: { orient: 'vertical', left: 'left' },
+            series: [{
+                name: '成绩分布',
+                type: 'pie',
+                radius: ['30%', '65%'],
+                data: pieData,
+                itemStyle: {
+                    color: function (params) {
+                        return colorsMap[params.name] || '#909399';
+                    }
+                },
+                label: { formatter: '{b}: {c}人 ({d}%)' }
+            }]
+        });
+    } else if (xhr2.readyState === 4) {
+        chartPie.setOption({
+            title: { text: '暂无成绩数据', left: 'center', top: 'center', textStyle: { color: '#999' } }
+        });
+    }
+};
+xhr2.send();
+
+window.onresize = function () {
+    chartBar.resize();
+    chartPie.resize();
+};
+</script>
+</body>
+</html>

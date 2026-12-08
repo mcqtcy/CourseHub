@@ -1,0 +1,52 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>修改学生</title>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:400px;margin:30px auto;}
+        .form-item{margin-bottom:15px;}
+        label{display:inline-block;width:80px;}
+        input,select{width:280px;padding:6px;box-sizing:border-box;}
+        button{padding:8px 20px;background:#409EFF;color:#fff;border:none;border-radius:3px;cursor:pointer;}
+        .btn-cancel{padding:8px 20px;background:#909399;color:#fff;border-radius:3px;text-decoration:none;font-size:13px;margin-left:10px;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>修改学生</h3>
+    <form th:action="@{/student/update}" method="post">
+        <div class="form-item">
+            <label>学号</label>
+            <input type="number" name="sid" th:value="${student.sid}" readonly>
+        </div>
+        <div class="form-item">
+            <label>姓名</label>
+            <input type="text" name="sName" th:value="${student.sName}" required>
+        </div>
+        <div class="form-item">
+            <label>性别</label>
+            <select name="sGender">
+                <option value="男" th:selected="${student.sGender == '男'}">男</option>
+                <option value="女" th:selected="${student.sGender == '女'}">女</option>
+            </select>
+        </div>
+        <div class="form-item">
+            <label>专业</label>
+            <input type="text" name="sMajor" th:value="${student.sMajor}">
+        </div>
+        <div class="form-item">
+            <button type="submit">保存</button>
+            <a th:href="@{/student/list}" class="btn-cancel">返回</a>
+        </div>
+    </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>新增教师</title>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:400px;margin:30px auto;}
+        .form-item{margin-bottom:15px;}
+        label{display:inline-block;width:80px;}
+        input,select{width:280px;padding:6px;box-sizing:border-box;}
+        button{padding:8px 20px;background:#409EFF;color:#fff;border:none;border-radius:3px;cursor:pointer;}
+        .btn-cancel{padding:8px 20px;background:#909399;color:#fff;border-radius:3px;text-decoration:none;font-size:13px;margin-left:10px;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>新增教师</h3>
+    <form th:action="@{/teacher/add}" method="post">
+        <div class="form-item">
+            <label>姓名</label>
+            <input type="text" name="tname" required>
+        </div>
+        <div class="form-item">
+            <label>性别</label>
+            <select name="tsex">
+                <option value="男">男</option>
+                <option value="女">女</option>
+            </select>
+        </div>
+        <div class="form-item">
+            <label>年龄</label>
+            <input type="number" name="tage">
+        </div>
+        <div class="form-item">
+            <label>电话</label>
+            <input type="text" name="tphone">
+        </div>
+        <div class="form-item">
+            <label>所属院系</label>
+            <input type="text" name="tdept">
+        </div>
+        <div class="form-item">
+            <button type="submit">保存</button>
+            <a th:href="@{/teacher/list}" class="btn-cancel">返回</a>
+        </div>
+    </form>
+</div>
+</body>
+</html>

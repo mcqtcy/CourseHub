@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.StudentMapper">
+    <resultMap id="StudentMap" type="jhx.design.springboot.entity.Student">
+        <id column="sid" property="sid"/>
+        <result column="s_name" property="sName"/>
+        <result column="s_gender" property="sGender"/>
+        <result column="s_major" property="sMajor"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="StudentMap">
+        select * from t_student
+    </select>
+    <select id="findPageList" resultMap="StudentMap">
+        select * from t_student
+        <where>
+            <if test="sName != null and sName != ''">
+                and s_name like concat('%', #{sName}, '%')
+            </if>
+            <if test="sMajor != null and sMajor != ''">
+                and s_major like concat('%', #{sMajor}, '%')
+            </if>
+        </where>
+        order by sid
+    </select>
+    <select id="findById" resultMap="StudentMap" parameterType="int">
+        select * from t_student where sid = #{sid}
+    </select>
+    <insert id="add" parameterType="jhx.design.springboot.entity.Student">
+        insert into t_student(s_name,s_gender,s_major)
+        values(#{sName},#{sGender},#{sMajor})
+    </insert>
+    <insert id="batchAdd">
+        insert into t_student(s_name, s_gender, s_major) values
+        <foreach collection="list" item="s" separator=",">
+            (#{s.sName}, #{s.sGender}, #{s.sMajor})
+        </foreach>
+    </insert>
+    <update id="update" parameterType="jhx.design.springboot.entity.Student">
+        update t_student
+        set s_name=#{sName}, s_gender=#{sGender}, s_major=#{sMajor}
+        where sid=#{sid}
+    </update>
+    <delete id="delete" parameterType="int">
+        delete from t_student where sid=#{sid}
+    </delete>
+</mapper>

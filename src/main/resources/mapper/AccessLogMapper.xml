@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.AccessLogMapper">
+
+    <insert id="insert" parameterType="jhx.design.springboot.entity.AccessLog">
+        insert into t_access_log(username, request_uri, request_method, ip, create_time)
+        values(#{username}, #{requestUri}, #{requestMethod}, #{ip}, #{createTime})
+    </insert>
+
+    <select id="findAll" resultType="jhx.design.springboot.entity.AccessLog">
+        select id, username, request_uri, request_method, ip, create_time
+        from t_access_log
+        order by create_time desc
+    </select>
+
+    <select id="findByCondition" resultType="jhx.design.springboot.entity.AccessLog">
+        select id, username, request_uri, request_method, ip, create_time
+        from t_access_log
+        <where>
+            <if test="keyword != null and keyword != ''">
+                username like concat('%', #{keyword}, '%')
+                or request_uri like concat('%', #{keyword}, '%')
+                or ip like concat('%', #{keyword}, '%')
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into t_access_log(username, request_uri, request_method, ip, create_time) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.username}, #{item.requestUri}, #{item.requestMethod}, #{item.ip}, #{item.createTime})
+        </foreach>
+    </insert>
+</mapper>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>访问日志查询</title>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .nav .active{color:#FFD700;font-weight:bold;}
+        .container{width:95%;margin:20px auto;}
+        table{width:100%;border-collapse:collapse;font-size:13px;}
+        th,td{border:1px solid #ddd;padding:6px 8px;text-align:center;}
+        th{background:#f5f5f5;}
+        .pager{margin-top:15px;text-align:center;}
+        .pager a,.pager span{display:inline-block;margin:0 4px;padding:4px 10px;
+            border:1px solid #ddd;border-radius:3px;text-decoration:none;color:#333;}
+        .pager a.active{background:#409EFF;color:#fff;border-color:#409EFF;}
+        .search-form{margin:10px 0;}
+        .search-form input{padding:5px 8px;width:220px;border:1px solid #ccc;border-radius:3px;}
+        .search-form button,.search-form a{padding:5px 12px;border:1px solid #ccc;background:#f5f5f5;border-radius:3px;text-decoration:none;color:#333;margin-left:6px;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}"
+       th:classappend="${m.url == '/log/accessList'} ? 'active' : ''">菜单</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>访问日志查询（logback 直接写数据库）</h3>
+    <form th:action="@{/log/accessList}" method="get" class="search-form">
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="按用户名/路径/IP 搜索">
+        <button type="submit">搜索</button>
+        <a th:href="@{/log/accessList}">重置</a>
+    </form>
+
+    <div style="margin:8px 0;">
+        <a th:href="@{/log/accessExport}" style="padding:5px 12px;border:1px solid #ccc;background:#67C23A;color:#fff;border-radius:3px;text-decoration:none;">导出 Excel</a>
+        <form th:action="@{/log/accessImport}" method="post" enctype="multipart/form-data" style="display:inline-block;margin-left:8px;">
+            <input type="file" name="file" accept=".xlsx,.xls" required>
+            <button type="submit" style="padding:5px 12px;border:1px solid #ccc;background:#409EFF;color:#fff;border-radius:3px;">导入 Excel</button>
+        </form>
+    </div>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>用户名</th>
+            <th>请求路径</th>
+            <th>请求方式</th>
+            <th>客户端 IP</th>
+            <th>访问时间</th>
+        </tr>
+        <tr th:each="al : ${page.list}">
+            <td th:text="${al.id}"></td>
+            <td th:text="${al.username}"></td>
+            <td th:text="${al.requestUri}"></td>
+            <td th:text="${al.requestMethod}"></td>
+            <td th:text="${al.ip}"></td>
+            <td th:text="${#dates.format(al.createTime, 'yyyy-MM-dd HH:mm:ss')}"></td>
+        </tr>
+    </table>
+
+    <div class="pager">
+        <span>共 <b th:text="${page.total}"></b> 条，
+              第 <b th:text="${page.pageNum}"></b>/<b th:text="${page.pages}"></b> 页</span>
+
+        <a th:href="@{/log/accessList(pageNum=1, keyword=${keyword})}"
+           th:if="${page.hasPreviousPage}">首页</a>
+        <a th:href="@{/log/accessList(pageNum=${page.prePage}, keyword=${keyword})}"
+           th:if="${page.hasPreviousPage}">上一页</a>
+
+        <a th:each="n : ${#numbers.sequence(1, page.pages)}"
+           th:href="@{/log/accessList(pageNum=${n}, keyword=${keyword})}"
+           th:text="${n}"
+           th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+
+        <a th:href="@{/log/accessList(pageNum=${page.nextPage}, keyword=${keyword})}"
+           th:if="${page.hasNextPage}">下一页</a>
+        <a th:href="@{/log/accessList(pageNum=${page.pages}, keyword=${keyword})}"
+           th:if="${page.hasNextPage}">末页</a>
+    </div>
+</div>
+</body>
+</html>

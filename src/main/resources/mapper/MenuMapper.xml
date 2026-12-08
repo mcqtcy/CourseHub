@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.MenuMapper">
+
+    <select id="findAll" resultType="jhx.design.springboot.entity.Menu">
+        select id, pid, name, url from t_menu order by id
+    </select>
+
+    <select id="findMenuIdsByUid" resultType="java.lang.Integer">
+        select mid from t_user_menu where uid = #{uid}
+    </select>
+
+    <select id="findMenusByUid" resultType="jhx.design.springboot.entity.Menu">
+        select m.id, m.pid, m.name, m.url
+        from t_menu m
+                 inner join t_user_menu um on m.id = um.mid
+        where um.uid = #{uid}
+        order by m.id
+    </select>
+
+    <delete id="deleteByUid">
+        delete from t_user_menu where uid = #{uid}
+    </delete>
+
+    <insert id="addUserMenu">
+        insert into t_user_menu(uid, mid) values(#{uid}, #{mid})
+    </insert>
+
+</mapper>

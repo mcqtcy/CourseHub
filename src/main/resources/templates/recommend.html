@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>热门课程推荐</title>
+    <style>
+        body { font-family: "Microsoft YaHei", sans-serif; margin: 30px; background: #f5f7fa; }
+        .card { background: #fff; border-radius: 8px; padding: 24px; max-width: 760px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        h2 { color: #1565C0; margin-top: 0; }
+        select, button { padding: 8px 12px; font-size: 14px; margin-right: 10px; }
+        button { background: #1565C0; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        table { border-collapse: collapse; width: 100%; margin-top: 18px; }
+        th, td { border: 1px solid #ddd; padding: 9px; text-align: center; }
+        th { background: #eef3fb; }
+        .tip { color: #888; font-size: 13px; line-height: 1.7; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>热门课程推荐</h2>
+    <p class="tip">原理：统计每门课程被选课的次数，排除该学生已经选过的课程，把选课人数最多的课程推荐给他。</p>
+    <select id="sid">
+        <option value="">请选择学生</option>
+        <option th:each="stu : ${students}" th:value="${stu.sid}" th:text="${stu.sName}"></option>
+    </select>
+    <button onclick="loadRecommend()">推荐课程</button>
+    <table id="result" style="display:none">
+        <thead><tr><th>课程编号</th><th>课程名称</th><th>学分</th><th>任课教师</th></tr></thead>
+        <tbody id="tbody"></tbody>
+    </table>
+    <p id="empty" class="tip" style="display:none">选修人数最多的课程该生都已选过，暂无可推荐课程。</p>
+</div>
+<script>
+    function loadRecommend() {
+        var sid = document.getElementById('sid').value;
+        if (!sid) { alert('请先选择学生'); return; }
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/recommend/api?sid=' + sid, true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState === 4 && xhr.status === 200) {
+                var list = JSON.parse(xhr.responseText);
+                var table = document.getElementById('result');
+                var empty = document.getElementById('empty');
+                if (!list || list.length === 0) { table.style.display = 'none'; empty.style.display = 'block'; return; }
+                empty.style.display = 'none'; table.style.display = 'table';
+                var html = '';
+                for (var i = 0; i < list.length; i++) {
+                    html += '<tr><td>' + list[i].cid + '</td><td>' + list[i].cname + '</td><td>' +
+                            (list[i].credit || '') + '</td><td>' + (list[i].tname || '') + '</td></tr>';
+                }
+                document.getElementById('tbody').innerHTML = html;
+            }
+        };
+        xhr.send();
+    }
+</script>
+</body>
+</html>

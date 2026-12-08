@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.ScoreMapper">
+    <resultMap id="SCMap" type="jhx.design.springboot.entity.Score">
+        <id column="sid" property="sid"/>
+        <id column="cid" property="cid"/>
+        <result column="score" property="score"/>
+        <result column="s_name" property="sName"/>
+        <result column="cname" property="cname"/>
+    </resultMap>
+    <select id="findAll" resultMap="SCMap">
+        select sc.*, s.s_name, c.cname
+        from t_sc sc
+                 left join t_student s on sc.sid = s.sid
+                 left join t_course c on sc.cid = c.cid
+    </select>
+
+    <select id="findPageList" resultMap="SCMap">
+        select sc.*, s.s_name, c.cname
+        from t_sc sc
+        left join t_student s on sc.sid = s.sid
+        left join t_course c on sc.cid = c.cid
+        <where>
+            <if test="sName != null and sName != ''">
+                and s.s_name like concat('%', #{sName}, '%')
+            </if>
+            <if test="cname != null and cname != ''">
+                and c.cname like concat('%', #{cname}, '%')
+            </if>
+        </where>
+        order by sc.sid, sc.cid
+    </select>
+    <select id="findUnselectedCourses" resultType="jhx.design.springboot.entity.Course">
+        select cid, cname, credit, tid
+        from t_course
+        where cid not in (select cid from t_sc where sid = #{sid})
+        order by cid
+    </select>
+    <select id="findBySidAndCid" resultMap="SCMap">
+        select sc.*, s.s_name, c.cname
+        from t_sc sc
+                 left join t_student s on sc.sid = s.sid
+                 left join t_course c on sc.cid = c.cid
+        where sc.sid = #{sid} and sc.cid = #{cid}
+    </select>
+    <insert id="add" parameterType="jhx.design.springboot.entity.Score">
+        insert into t_sc(sid,cid,score)
+        values(#{sid},#{cid},#{score})
+    </insert>
+    <insert id="batchAdd">
+        insert into t_sc(sid, cid, score) values
+        <foreach collection="list" item="s" separator=",">
+            (#{s.sid}, #{s.cid}, #{s.score})
+        </foreach>
+    </insert>
+    <update id="update" parameterType="jhx.design.springboot.entity.Score">
+        update t_sc
+        set score=#{score}
+        where sid=#{sid} and cid=#{cid}
+    </update>
+    <delete id="delete">
+        delete from t_sc where sid=#{sid} and cid=#{cid}
+    </delete>
+
+    <delete id="batchDelete">
+        delete from t_sc
+        <where>
+            <foreach collection="sids" item="sid" index="i" separator=" OR ">
+                (sid = #{sid} AND cid = #{cids[${i}]})
+            </foreach>
+        </where>
+    </delete>
+    <select id="countEnrollmentByCourse" resultType="java.util.Map">
+        select c.cname as cname, count(*) as cnt
+        from t_sc sc
+        left join t_course c on sc.cid = c.cid
+        group by sc.cid, c.cname
+        order by cnt desc
+    </select>
+
+    <select id="countScoreDistribution" resultType="java.util.Map">
+        select
+            case
+                when score >= 90 then '优秀'
+                when score >= 80 then '良好'
+                when score >= 60 then '及格'
+                else '不及格'
+            end as level,
+            count(*) as cnt
+        from t_sc
+        group by level
+    </select>
+</mapper>

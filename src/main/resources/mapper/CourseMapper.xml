@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.CourseMapper">
+    <resultMap id="CourseMap" type="jhx.design.springboot.entity.Course">
+        <id column="cid" property="cid"/>
+        <result column="cname" property="cname"/>
+        <result column="credit" property="credit"/>
+        <result column="tid" property="tid"/>
+        <result column="tname" property="tname"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CourseMap">
+        select c.*, t.t_name as tname
+        from t_course c
+                 left join t_teacher t on c.tid = t.tid
+    </select>
+    <select id="findById" resultMap="CourseMap" parameterType="int">
+        select c.*, t.t_name as tname
+        from t_course c
+                 left join t_teacher t on c.tid = t.tid
+        where c.cid = #{cid}
+    </select>
+    <select id="findPageList" resultMap="CourseMap">
+        select c.*, t.t_name as tname
+        from t_course c
+        left join t_teacher t on c.tid = t.tid
+        <where>
+            <if test="cname != null and cname != ''">
+                and c.cname like concat('%', #{cname}, '%')
+            </if>
+            <if test="tname != null and tname != ''">
+                and t.t_name like concat('%', #{tname}, '%')
+            </if>
+        </where>
+        order by c.cid
+    </select>
+    <insert id="add" parameterType="jhx.design.springboot.entity.Course">
+        insert into t_course(cname,credit,tid)
+        values(#{cname},#{credit},#{tid})
+    </insert>
+    <insert id="batchAdd">
+        insert into t_course(cname, credit, tid) values
+        <foreach collection="list" item="c" separator=",">
+            (#{c.cname}, #{c.credit}, #{c.tid})
+        </foreach>
+    </insert>
+    <update id="update" parameterType="jhx.design.springboot.entity.Course">
+        update t_course
+        set cname=#{cname}, credit=#{credit}, tid=#{tid}
+        where cid=#{cid}
+    </update>
+    <delete id="delete" parameterType="int">
+        delete from t_course where cid=#{cid}
+    </delete>
+</mapper>

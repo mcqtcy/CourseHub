@@ -1,0 +1,112 @@
+package jhx.design.springboot.controller;
+
+import com.github.pagehelper.PageInfo;
+import jhx.design.springboot.entity.Course;
+import jhx.design.springboot.entity.Teacher;
+import jhx.design.springboot.service.CourseService;
+import jhx.design.springboot.service.TeacherService;
+import jhx.design.springboot.util.ExcelUtil;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Controller
+@RequestMapping("/course")
+public class CourseController {
+    @Autowired
+    private CourseService courseService;
+    @Autowired
+    private TeacherService teacherService;
+
+    @GetMapping("/list")
+    public String list(@RequestParam(defaultValue = "1") int pageNum,
+                       @RequestParam(defaultValue = "5") int pageSize,
+                       @RequestParam(defaultValue = "") String cname,
+                       @RequestParam(defaultValue = "") String tname,
+                       Model model) {
+        PageInfo<Course> page = courseService.findPage(pageNum, pageSize, cname, tname);
+        model.addAttribute("page", page);
+        model.addAttribute("cname", cname);
+        model.addAttribute("tname", tname);
+        return "course-list";
+    }
+
+    @GetMapping("/toAdd")
+    public String toAdd(Model model) {
+        List<Teacher> teachers = teacherService.findAll();
+        model.addAttribute("teachers", teachers);
+        return "course-add";
+    }
+
+    @PostMapping("/add")
+    public String add(Course course) {
+        courseService.add(course);
+        return "redirect:/course/list";
+    }
+
+    @GetMapping("/toUpdate")
+    public String toUpdate(Integer cid, Model model) {
+        Course course = courseService.findById(cid);
+        List<Teacher> teachers = teacherService.findAll();
+        model.addAttribute("course", course);
+        model.addAttribute("teachers", teachers);
+        return "course-update";
+    }
+
+    @PostMapping("/update")
+    public String update(Course course) {
+        courseService.update(course);
+        return "redirect:/course/list";
+    }
+
+    @GetMapping("/delete")
+    public String delete(Integer cid) {
+        courseService.delete(cid);
+        return "redirect:/course/list";
+    }
+
+    @GetMapping("/export")
+    public void export(HttpServletResponse response) throws Exception {
+        List<String[]> rows = new ArrayList<>();
+        for (Course c : courseService.findAll()) {
+            rows.add(new String[]{
+                    c.getCid() == null ? "" : String.valueOf(c.getCid()),
+                    c.getCname() == null ? "" : c.getCname(),
+                    c.getCredit() == null ? "" : String.valueOf(c.getCredit()),
+                    c.getTid() == null ? "" : String.valueOf(c.getTid())
+            });
+        }
+        byte[] data = ExcelUtil.export("课程信息",
+                new String[]{"课程编号", "课程名称", "学分", "教师编号"}, rows);
+        ExcelUtil.write(response, data, "courses.xlsx");
+    }
+
+    @PostMapping("/import")
+    public String importExcel(@RequestParam("file") MultipartFile file) throws Exception {
+        List<Course> list = new ArrayList<>();
+        for (String[] r : ExcelUtil.readRows(file.getInputStream())) {
+            if (r.length < 4 || r[1].isEmpty() || r[3].isEmpty()) {
+                continue;
+            }
+            Course c = new Course();
+            c.setCname(r[1]);
+            c.setCredit(ExcelUtil.toDouble(r[2]));
+            c.setTid(ExcelUtil.toInt(r[3]));
+            list.add(c);
+        }
+        courseService.batchAdd(list);
+        return "redirect:/course/list";
+    }
+
+    @GetMapping("/api/teachers")
+    @ResponseBody
+    public List<Teacher> teacherList() {
+        return teacherService.findAll();
+    }
+}

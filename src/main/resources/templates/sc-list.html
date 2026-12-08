@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>成绩管理</title>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:90%;margin:20px auto;}
+        table{width:100%;border-collapse:collapse;}
+        th,td{border:1px solid #ccc;padding:8px;text-align:center;}
+        th{background:#f5f5f5;}
+        .btn{padding:5px 10px;text-decoration:none;border-radius:3px;color:#fff;font-size:12px;border:none;cursor:pointer;display:inline-block;}
+        .btn-add{background:#67C23A;}
+        .btn-edit{background:#409EFF;}
+        .btn-del{background:#F56C6C;}
+        .btn-batch-del{background:#E6A23C;margin-right:6px;}
+        .btn-export{background:#909399;margin-left:6px;}
+        .import-box{display:inline-block;margin-left:10px;font-size:12px;}
+        .toolbar{margin:10px 0;}
+        .toolbar .btn{font-size:13px;padding:6px 12px;}
+        .search-form{margin:10px 0;}
+        .search-form input{padding:5px 8px;width:220px;border:1px solid #ccc;border-radius:3px;}
+        .search-form button,.search-form a{padding:5px 12px;border:1px solid #ccc;background:#f5f5f5;border-radius:3px;text-decoration:none;color:#333;margin-left:6px;}
+        .pager{margin-top:15px;text-align:center;}
+        .pager a,.pager span{display:inline-block;margin:0 4px;padding:4px 10px;border:1px solid #ddd;border-radius:3px;text-decoration:none;color:#333;}
+        .pager a.active{background:#409EFF;color:#fff;border-color:#409EFF;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.username}">user</span>
+        <span th:if="${session.user.role == 1}">（管理员）</span>
+        <span th:if="${session.user.role != 1}">（普通用户）</span>
+    </span>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>成绩信息管理</h3>
+    <form th:action="@{/sc/list}" method="get" class="search-form">
+        <input type="text" name="sName" th:value="${sName}" placeholder="按学生姓名搜索">
+        <input type="text" name="cname" th:value="${cname}" placeholder="按课程名搜索">
+        <button type="submit">搜索</button>
+        <a th:href="@{/sc/list}">重置</a>
+    </form>
+
+    <div class="toolbar">
+        <a th:if="${session.user.role == 1}" th:href="@{/sc/toAdd}" class="btn btn-add">新增成绩记录</a>
+        <button th:if="${session.user.role == 1}" type="button" class="btn btn-batch-del" onclick="batchDelete()">批量删除</button>
+        <a th:if="${session.user.role == 1}" th:href="@{/sc/export}" class="btn btn-export">导出Excel</a>
+        <form th:if="${session.user.role == 1}" th:action="@{/sc/import}" method="post"
+              enctype="multipart/form-data" class="import-box">
+            <input type="file" name="file" accept=".xlsx,.xls" required>
+            <button type="submit">导入Excel</button>
+        </form>
+    </div>
+    <table>
+        <tr>
+            <th th:if="${session.user.role == 1}"><input type="checkbox" id="checkAll" onclick="toggleAll()"></th>
+            <th>学号</th>
+            <th>学生姓名</th>
+            <th>课程编号</th>
+            <th>课程名称</th>
+            <th>成绩</th>
+            <th th:if="${session.user.role == 1}">操作</th>
+        </tr>
+        <tr th:each="sc : ${page.list}">
+            <td th:if="${session.user.role == 1}"><input type="checkbox" name="scBox" th:value="${sc.sid}" th:data-cid="${sc.cid}"></td>
+            <td th:text="${sc.sid}"></td>
+            <td th:text="${sc.sName}"></td>
+            <td th:text="${sc.cid}"></td>
+            <td th:text="${sc.cname}"></td>
+            <td th:text="${sc.score}"></td>
+            <td th:if="${session.user.role == 1}">
+                <a th:href="@{/sc/toUpdate(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-edit">修改</a>
+                <a th:href="@{/sc/delete(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
+            </td>
+        </tr>
+    </table>
+
+    <div class="pager">
+        <span>共 <b th:text="${page.total}"></b> 条，第 <b th:text="${page.pageNum}"></b>/<b th:text="${page.pages}"></b> 页</span>
+        <a th:href="@{/sc/list(pageNum=1, sName=${sName}, cname=${cname})}" th:if="${page.hasPreviousPage}">首页</a>
+        <a th:href="@{/sc/list(pageNum=${page.prePage}, sName=${sName}, cname=${cname})}" th:if="${page.hasPreviousPage}">上一页</a>
+        <a th:each="n : ${#numbers.sequence(1, page.pages)}"
+           th:href="@{/sc/list(pageNum=${n}, sName=${sName}, cname=${cname})}"
+           th:text="${n}"
+           th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+        <a th:href="@{/sc/list(pageNum=${page.nextPage}, sName=${sName}, cname=${cname})}" th:if="${page.hasNextPage}">下一页</a>
+        <a th:href="@{/sc/list(pageNum=${page.pages}, sName=${sName}, cname=${cname})}" th:if="${page.hasNextPage}">末页</a>
+    </div>
+</div>
+
+<script>
+function toggleAll() {
+    var all = document.getElementById("checkAll");
+    if (!all) return;
+    var boxes = document.getElementsByName("scBox");
+    for (var i = 0; i < boxes.length; i++) {
+        boxes[i].checked = all.checked;
+    }
+}
+
+function batchDelete() {
+    var boxes = document.getElementsByName("scBox");
+    var sids = [];
+    var cids = [];
+    for (var i = 0; i < boxes.length; i++) {
+        if (boxes[i].checked) {
+            sids.push(boxes[i].value);
+            cids.push(boxes[i].getAttribute("data-cid"));
+        }
+    }
+    if (sids.length === 0) { alert("请至少选中一条记录！"); return; }
+    if (!confirm("确认批量删除选中的 " + sids.length + " 条记录？")) return;
+
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/sc/batchDelete", true);
+    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var res = JSON.parse(xhr.responseText);
+            if (res.code === 200) { alert(res.msg); location.reload(); }
+            else { alert("删除失败：" + res.msg); }
+        }
+    };
+    xhr.send("sids=" + sids.join(",") + "&cids=" + cids.join(","));
+}
+</script>
+</body>
+</html>

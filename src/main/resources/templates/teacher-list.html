@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>教师管理</title>
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:90%;margin:20px auto;}
+        table{width:100%;border-collapse:collapse;}
+        th,td{border:1px solid #ccc;padding:8px;text-align:center;}
+        th{background:#f5f5f5;}
+        .btn{padding:5px 10px;text-decoration:none;border-radius:3px;color:#fff;font-size:12px;border:none;cursor:pointer;display:inline-block;}
+        .btn-add{background:#67C23A;}
+        .btn-edit{background:#409EFF;}
+        .btn-del{background:#F56C6C;}
+        .btn-export{background:#909399;}
+        .import-box{display:inline-block;margin-left:10px;font-size:12px;}
+        .search-form{margin:10px 0;}
+        .search-form input{padding:5px 8px;width:220px;border:1px solid #ccc;border-radius:3px;}
+        .search-form button,.search-form a{padding:5px 12px;border:1px solid #ccc;background:#f5f5f5;border-radius:3px;text-decoration:none;color:#333;margin-left:6px;}
+        .pager{margin-top:15px;text-align:center;}
+        .pager a,.pager span{display:inline-block;margin:0 4px;padding:4px 10px;border:1px solid #ddd;border-radius:3px;text-decoration:none;color:#333;}
+        .pager a.active{background:#409EFF;color:#fff;border-color:#409EFF;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.username}">user</span>
+        <span th:if="${session.user.role == 1}">（管理员）</span>
+        <span th:if="${session.user.role != 1}">（普通用户）</span>
+    </span>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>教师信息管理</h3>
+    <form th:action="@{/teacher/list}" method="get" class="search-form">
+        <input type="text" name="tName" th:value="${tName}" placeholder="按姓名搜索">
+        <input type="text" name="tDept" th:value="${tDept}" placeholder="按部门搜索">
+        <button type="submit">搜索</button>
+        <a th:href="@{/teacher/list}">重置</a>
+    </form>
+
+    <a th:if="${session.user.role == 1}" th:href="@{/teacher/toAdd}" class="btn btn-add">新增教师</a>
+    <a th:if="${session.user.role == 1}" th:href="@{/teacher/export}" class="btn btn-export">导出Excel</a>
+    <form th:if="${session.user.role == 1}" th:action="@{/teacher/import}" method="post"
+          enctype="multipart/form-data" class="import-box">
+        <input type="file" name="file" accept=".xlsx,.xls" required>
+        <button type="submit">导入Excel</button>
+    </form>
+    <br><br>
+    <table>
+        <tr>
+            <th>教师编号</th>
+            <th>姓名</th>
+            <th>性别</th>
+            <th>年龄</th>
+            <th>联系电话</th>
+            <th>所属院系</th>
+            <th th:if="${session.user.role == 1}">操作</th>
+        </tr>
+        <tr th:each="t : ${page.list}">
+            <td th:text="${t.tid}"></td>
+            <td th:text="${t.tname}"></td>
+            <td th:text="${t.tsex}"></td>
+            <td th:text="${t.tage}"></td>
+            <td th:text="${t.tphone}"></td>
+            <td th:text="${t.tdept}"></td>
+            <td th:if="${session.user.role == 1}">
+                <a th:href="@{/teacher/toUpdate(tid=${t.tid})}" class="btn btn-edit">修改</a>
+                <a th:href="@{/teacher/delete(tid=${t.tid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
+            </td>
+        </tr>
+    </table>
+
+    <div class="pager">
+        <span>共 <b th:text="${page.total}"></b> 条，第 <b th:text="${page.pageNum}"></b>/<b th:text="${page.pages}"></b> 页</span>
+        <a th:href="@{/teacher/list(pageNum=1, tName=${tName}, tDept=${tDept})}" th:if="${page.hasPreviousPage}">首页</a>
+        <a th:href="@{/teacher/list(pageNum=${page.prePage}, tName=${tName}, tDept=${tDept})}" th:if="${page.hasPreviousPage}">上一页</a>
+        <a th:each="n : ${#numbers.sequence(1, page.pages)}"
+           th:href="@{/teacher/list(pageNum=${n}, tName=${tName}, tDept=${tDept})}"
+           th:text="${n}"
+           th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+        <a th:href="@{/teacher/list(pageNum=${page.nextPage}, tName=${tName}, tDept=${tDept})}" th:if="${page.hasNextPage}">下一页</a>
+        <a th:href="@{/teacher/list(pageNum=${page.pages}, tName=${tName}, tDept=${tDept})}" th:if="${page.hasNextPage}">末页</a>
+    </div>
+</div>
+</body>
+</html>

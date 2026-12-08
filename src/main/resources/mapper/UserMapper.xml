@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.UserMapper">
+
+    <select id="findByUsername" resultType="jhx.design.springboot.entity.User">
+        select id, username, password, salt, role
+        from t_user
+        where username = #{username}
+    </select>
+
+    <insert id="insert" parameterType="jhx.design.springboot.entity.User"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into t_user(username, password, salt, role)
+        values(#{username}, #{password}, #{salt}, #{role})
+    </insert>
+
+    <select id="findPageList" resultType="jhx.design.springboot.entity.User">
+        select id, username, salt, role from t_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and username like concat('%', #{keyword}, '%')
+            </if>
+        </where>
+        order by id
+    </select>
+
+    <select id="findAll" resultType="jhx.design.springboot.entity.User">
+        select id, username, role from t_user order by id
+    </select>
+
+    <update id="updateRole">
+        update t_user set role = #{role} where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from t_user where id = #{id}
+    </delete>
+
+</mapper>

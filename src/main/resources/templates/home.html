@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>课程管理系统 - 首页</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+        .top-bar {
+            background: #333;
+            padding: 12px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .top-bar h2 { color: #fff; font-size: 18px; }
+        .top-bar .user-area { color: #ccc; font-size: 14px; }
+        .top-bar .user-area b { color: #fff; }
+        .top-bar .user-area a {
+            color: #fff; text-decoration: none; margin-left: 15px;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .role-admin { background: #409EFF; color: #fff; }
+        .role-user { background: #909399; color: #fff; }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .welcome { margin-bottom: 30px; }
+        .welcome h1 { font-size: 24px; color: #333; margin-bottom: 8px; }
+        .welcome p { color: #888; font-size: 14px; }
+
+        .menu {
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            background: #fff;
+        }
+        .menu a {
+            display: block;
+            padding: 16px 24px;
+            text-decoration: none;
+            color: #333;
+            border-bottom: 1px solid #eee;
+            font-size: 15px;
+            transition: background 0.15s;
+        }
+        .menu a:last-child { border-bottom: none; }
+        .menu a:hover { background: #f5f7fa; }
+        .menu a span.tag {
+            float: right;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+<div class="top-bar">
+    <h2>课程管理系统</h2>
+    <div class="user-area">
+        欢迎，<b th:text="${session.user.username}">user</b>
+        <span class="role-badge role-admin" th:if="${session.user.role == 1}">管理员</span>
+        <span class="role-badge role-user" th:if="${session.user.role != 1}">普通用户</span>
+        <a th:href="@{/logout}">退出登录</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="welcome">
+        <h1>课程管理系统</h1>
+        <p>请选择下面的功能模块</p>
+    </div>
+
+    <div class="menu">
+        <a th:if="${#lists.isEmpty(session.menus)}" href="javascript:void(0)"
+           style="color:#999;cursor:default">暂无可用菜单，请联系管理员分配权限</a>
+        <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+           th:href="@{${m.url}}">
+            <span th:text="${m.name}">菜单</span>
+        </a>
+    </div>
+</div>
+</body>
+</html>

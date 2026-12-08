@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.TeacherMapper">
+
+    <resultMap id="TeacherMap" type="jhx.design.springboot.entity.Teacher">
+        <id column="tid" property="tid"/>
+        <result column="t_name" property="tname"/>
+        <result column="t_sex" property="tsex"/>
+        <result column="t_age" property="tage"/>
+        <result column="t_phone" property="tphone"/>
+        <result column="t_dept" property="tdept"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="TeacherMap">
+        select * from t_teacher
+    </select>
+    <select id="findPageList" resultMap="TeacherMap">
+        select * from t_teacher
+        <where>
+            <if test="tName != null and tName != ''">
+                and t_name like concat('%', #{tName}, '%')
+            </if>
+            <if test="tDept != null and tDept != ''">
+                and t_dept like concat('%', #{tDept}, '%')
+            </if>
+        </where>
+        order by tid
+    </select>
+    <select id="findById" resultMap="TeacherMap" parameterType="int">
+        select * from t_teacher where tid = #{tid}
+    </select>
+    <insert id="add" parameterType="jhx.design.springboot.entity.Teacher">
+        insert into t_teacher(t_name,t_sex,t_age,t_phone,t_dept)
+        values(#{tname},#{tsex},#{tage},#{tphone},#{tdept})
+    </insert>
+    <insert id="batchAdd">
+        insert into t_teacher(t_name, t_sex, t_age, t_phone, t_dept) values
+        <foreach collection="list" item="t" separator=",">
+            (#{t.tname}, #{t.tsex}, #{t.tage}, #{t.tphone}, #{t.tdept})
+        </foreach>
+    </insert>
+    <update id="update" parameterType="jhx.design.springboot.entity.Teacher">
+        update t_teacher
+        set t_name=#{tname},t_sex=#{tsex},t_age=#{tage},t_phone=#{tphone},t_dept=#{tdept}
+        where tid=#{tid}
+    </update>
+    <delete id="delete" parameterType="int">
+        delete from t_teacher where tid=#{tid}
+    </delete>
+</mapper>

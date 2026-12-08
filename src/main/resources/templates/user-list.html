@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>用户管理</title>
+    <link rel="stylesheet" th:href="@{/css/zTreeStyle/zTreeStyle.css}">
+    <style>
+        .nav{background:#333;color:#fff;padding:10px;}
+        .nav a{color:#fff;margin:0 10px;text-decoration:none;}
+        .container{width:900px;margin:30px auto;}
+        .search{margin-bottom:15px;}
+        .search input{padding:6px;width:200px;}
+        .search button{padding:6px 16px;background:#409EFF;color:#fff;border:none;border-radius:3px;cursor:pointer;}
+        .btn{padding:5px 10px;text-decoration:none;border-radius:3px;color:#fff;font-size:12px;border:none;cursor:pointer;display:inline-block;}
+        .btn-export{background:#909399;}
+        .import-box{display:inline-block;margin-left:10px;font-size:12px;}
+        table{width:100%;border-collapse:collapse;}
+        th,td{border:1px solid #ddd;padding:8px;text-align:center;}
+        th{background:#f5f5f5;}
+        .op a{color:#409EFF;text-decoration:none;margin:0 6px;cursor:pointer;}
+        .page{margin-top:15px;text-align:center;}
+        .page a,.page span{margin:0 6px;}
+        .modal{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+               width:400px;background:#fff;border:1px solid #ccc;padding:20px;z-index:10;}
+        .modal h4{margin-top:0;}
+        .mask{display:none;position:fixed;left:0;top:0;width:100%;height:100%;
+              background:rgba(0,0,0,0.3);z-index:5;}
+        #tree{height:260px;overflow:auto;border:1px solid #eee;}
+        .modal button{padding:6px 18px;margin-right:10px;cursor:pointer;}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>用户管理</h3>
+    <form class="search" th:action="@{/user/list}" method="get">
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="输入用户名">
+        <button type="submit">搜索</button>
+    </form>
+    <form class="search" th:action="@{/user/add}" method="post" th:if="${session.user.role == 1}">
+        <input type="text" name="username" placeholder="新用户名" required>
+        <label><input type="checkbox" name="role" value="1"> 管理员</label>
+        <button type="submit">新增用户</button>
+        <span style="color:#999;font-size:12px;">初始密码 123456</span>
+    </form>
+    <a th:href="@{/user/export}" th:if="${session.user.role == 1}" class="btn btn-export">导出Excel</a>
+    <form th:action="@{/user/import}" th:if="${session.user.role == 1}" method="post"
+          enctype="multipart/form-data" class="import-box">
+        <input type="file" name="file" accept=".xlsx,.xls" required>
+        <button type="submit">导入Excel</button>
+    </form>
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>用户名</th>
+            <th>角色</th>
+            <th th:if="${session.user.role == 1}">操作</th>
+        </tr>
+        <tr th:each="u : ${page.list}">
+            <td th:text="${u.id}"></td>
+            <td th:text="${u.username}"></td>
+            <td>
+                <input type="checkbox" th:checked="${u.role == 1}" th:data-uid="${u.id}"
+                       onchange="changeRole(this.dataset.uid, this.checked ? 1 : 0)">
+                <span th:text="${u.role == 1} ? '管理员' : '普通用户'"></span>
+            </td>
+            <td class="op" th:if="${session.user.role == 1}">
+                <a th:data-uid="${u.id}" th:data-username="${u.username}" onclick="openMenusOf(this)">分配权限</a>
+                <a th:href="@{/user/delete(uid=${u.id})}" onclick="return confirm('确定删除该用户？')">删除</a>
+            </td>
+        </tr>
+    </table>
+    <div class="page">
+        <a th:if="${page.hasPreviousPage}"
+           th:href="@{/user/list(pageNum=${page.prePage},pageSize=${page.pageSize},keyword=${keyword})}">上一页</a>
+        <span>第 <span th:text="${page.pageNum}"></span> / <span th:text="${page.pages}"></span> 页</span>
+        <a th:if="${page.hasNextPage}"
+           th:href="@{/user/list(pageNum=${page.nextPage},pageSize=${page.pageSize},keyword=${keyword})}">下一页</a>
+    </div>
+</div>
+<div class="mask" id="mask"></div>
+<div class="modal" id="modal">
+    <h4 id="modalTitle">分配权限</h4>
+    <input type="hidden" id="uid">
+    <ul id="tree" class="ztree"></ul>
+    <p>
+        <button onclick="saveMenus()">保存</button>
+        <button onclick="closeModal()">取消</button>
+    </p>
+</div>
+
+<script th:src="@{/js/jquery-3.6.0.js}"></script>
+<script th:src="@{/js/jquery.ztree.core.min.js}"></script>
+<script th:src="@{/js/jquery.ztree.excheck.min.js}"></script>
+<script>
+    var treeObj = null;
+    var setting = {
+        check: {enable: true, chkboxType: {"Y": "", "N": ""}},
+        data: {simpleData: {enable: true}},
+        view: {showIcon: false}
+    };
+
+    function openMenusOf(el) {
+        openMenus(el.dataset.uid, el.dataset.username);
+    }
+    function openMenus(uid, username) {
+        document.getElementById("uid").value = uid;
+        document.getElementById("modalTitle").innerHTML = "分配权限 - " + username;
+        document.getElementById("mask").style.display = "block";
+        document.getElementById("modal").style.display = "block";
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "/user/menus?uid=" + uid, true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState == 4 && xhr.status == 200) {
+                var d = JSON.parse(xhr.responseText);
+                var nodes = [];
+                for (var i = 0; i < d.menus.length; i++) {
+                    nodes.push({id: d.menus[i].id, pId: d.menus[i].pid, name: d.menus[i].name});
+                }
+                treeObj = $.fn.zTree.init($("#tree"), setting, nodes);
+                for (var j = 0; j < d.checked.length; j++) {
+                    var node = treeObj.getNodeByParam("id", d.checked[j], null);
+                    if (node) {
+                        treeObj.checkNode(node, true, false);
+                    }
+                }
+            }
+        };
+        xhr.send();
+    }
+
+    function closeModal() {
+        document.getElementById("mask").style.display = "none";
+        document.getElementById("modal").style.display = "none";
+    }
+
+    function saveMenus() {
+        var uid = document.getElementById("uid").value;
+        var nodes = treeObj.getCheckedNodes(true);
+        var ids = [];
+        for (var i = 0; i < nodes.length; i++) {
+            ids.push(nodes[i].id);
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "/user/saveMenus", true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState == 4 && xhr.status == 200) {
+                alert(JSON.parse(xhr.responseText).msg);
+                closeModal();
+            }
+        };
+        xhr.send("uid=" + uid + "&mids=" + ids.join(","));
+    }
+
+    function changeRole(id, role) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "/user/updateRole", true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState == 4 && xhr.status == 200) {
+                location.reload();
+            }
+        };
+        xhr.send("id=" + id + "&role=" + role);
+    }
+</script>
+</body>
+</html>
