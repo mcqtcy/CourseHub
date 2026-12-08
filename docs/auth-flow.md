@@ -1,14 +1,14 @@
-# 核心流程
+# 登录、权限、日志：三条主流程
 
-三张时序图分别对应登录、权限校验、日志采集。所有分支都以实际代码为准，涉及类名可在 `src/main/java/jhx/design/springboot/` 下对照。
+下面三张时序图对应登录、权限校验、日志采集，另外补一段 Excel 导入导出。图里的类名都能在 `src/main/java/jhx/design/springboot/` 下找到，分支逻辑按代码实际行为画的，不是按设想的流程。
 
-## 关键类
+## 关键的几个类
 
-| 类 | 位置 | 职责 |
+| 类 | 位置 | 负责什么 |
 |---|---|---|
-| `ShiroConfig` | `config/` | 注册 `UserRealm`、`menu` 过滤器，定义 URL 过滤链 |
-| `UserRealm` | `config/` | 从 `t_user` 取账号，校验加盐 MD5 密码 |
-| `MenuAuthorizationFilter` | `config/` | 菜单级权限校验（`t_menu.url` 前缀匹配） |
+| `ShiroConfig` | `config/` | 注册 `UserRealm` 和 `menu` 过滤器，定义 URL 过滤链 |
+| `UserRealm` | `config/` | 查 `t_user`，校验加盐 MD5 密码 |
+| `MenuAuthorizationFilter` | `config/` | 菜单级权限校验，按 `t_menu.url` 前缀匹配 |
 | `LogAspect` | `aop/` | 切 Controller，写操作日志 |
 | `AccessLogFilter` | `filter/` | 请求级日志，写访问日志 |
 | `MD5Util` | `util/` | `MD5(明文 + salt)` |
@@ -55,11 +55,11 @@ sequenceDiagram
     end
 ```
 
-要点：
+几个点：
 
-- **验证码先于密码校验**，避免密码被脚本暴力尝试；
-- 密码不存明文也不存裸 MD5，而是 `MD5(明文 + 每用户独立 salt)`。盐值随用户行一起存，因此**两个用户用同一个密码，库里的密文也不同**；
-- 菜单树在登录时一次算好放 Session，后续每次请求直接读，不再查库。
+- 验证码在密码之前校验，这样密码不会被脚本一遍遍试；
+- 密码不是明文，也不是裸 MD5，是 `MD5(明文 + 每用户独立 salt)`，盐跟着用户行一起存。所以两个人用同一个密码，库里的密文也不一样；
+- 菜单树在登录时算一次放进 Session，后续请求直接读，不再查库。加菜单或改授权之后要重新登录才生效，这是这个做法的副作用。
 
 ## 二、权限校验
 
@@ -89,14 +89,12 @@ sequenceDiagram
     end
 ```
 
-要点：
+- `ShiroConfig` 里的过滤链是 `/**` → `authc,menu`；`/login`、`/register`、`/captcha` 和静态资源走 `anon`；
+- `authc` 管有没有登录，`menu` 管能不能访问这个地址；
+- 用前缀匹配不用精确匹配，是为了让 `/course/update?id=3`、`/course/delete?id=3` 这种带参数的地址，被 `/course/list` 那条菜单一起管住，不用每个动作建一条菜单；
+- 代价：权限只能到页面 / 接口级，按钮级做不到。这点在 [database.md](database.md) 里也写了。
 
-- `ShiroConfig` 里的过滤链是 `/ **` → `authc,menu`，`/login`、`/register`、`/captcha`、静态资源走 `anon`；
-- `authc` 管“有没有登录”，`menu` 管“能不能访问这个地址”；
-- **用前缀匹配而不是精确匹配**，是为了让 `/course/update?id=3`、`/course/delete?id=3` 这类带参数的地址能被 `/course/list` 之外的菜单项统一管住；
-- 这套做法的代价写在 [database.md](database.md) 里：权限粒度只能到“页面/接口”，做不到按钮级。
-
-## 三、日志双通道
+## 三、日志为什么走两条通道
 
 ```mermaid
 sequenceDiagram
@@ -120,20 +118,20 @@ sequenceDiagram
     AF-->>B: 响应
 ```
 
-两条通道的差别：
-
 | | `t_log`（AOP） | `t_access_log`（Filter） |
 |---|---|---|
-| 触发点 | 方法调用，**只覆盖 Controller** | 请求进入，**覆盖所有路径** |
-| 记什么 | 谁、做了什么业务操作、入参快照 | 谁、访问了哪个地址、耗时、IP |
-| 用途 | 追“谁改了成绩” | 追“这个接口为什么慢/被谁刷” |
-| 失败时 | 异常也会走切面（可记录失败操作） | 只要请求进来就记，包括 404 |
+| 从哪触发 | 方法调用，只覆盖 Controller | 请求进来，所有路径都算 |
+| 记什么 | 谁做了哪个业务操作、入参快照 | 谁访问了哪个地址、耗时、IP |
+| 拿来查什么 | "谁把这条成绩改了" | "这个接口为什么慢、被谁刷的" |
+| 出错时 | 异常也会走切面，能记下失败的操作 | 只要请求进来就记，404 也记 |
 
-**为什么不用一套**：操作日志需要业务语义（“修改了 3 号学生的成绩”），只能从方法参数里拿；访问日志需要请求级信息（IP、耗时、URI），只有 Filter 拿得到。混在一张表里会让字段一半为空，查的时候还要判空。
+没合成一套的原因很直接：操作日志要业务语义（"修改了 3 号学生的成绩"），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。硬塞进一张表，会有一半字段常年为空，查的时候还得判空。
 
 ## 四、Excel 导入导出
 
-`ExcelUtil` + Apache POI，课程/学生/教师/成绩/日志五处复用同一套工具：
+`ExcelUtil` 包了 Apache POI，课程、学生、教师、成绩、日志五处共用：
 
-- 导出：`Controller` 查列表 → `ExcelUtil.write(...)` 写 `Workbook` → `response` 输出流，文件名带时间戳；
-- 导入：`MultipartFile` → `ExcelUtil.read(...)` 逐行解析 → 失败行收集成错误清单返回给页面，**不做“一行失败整批回滚”**，因为课设场景下用户更希望看到哪几行有问题、改完再传。
+- 导出：Controller 查列表 → `ExcelUtil.write(...)` 写 `Workbook` → 从 response 输出，文件名带时间戳；
+- 导入：`MultipartFile` → `ExcelUtil.read(...)` 逐行解析 → 失败的行收集成清单返回页面。
+
+导入没有做"一行失败就整批回滚"。课设场景下，用户更想知道哪几行有问题，改完再传一次，而不是传 200 行错一行全白费。这个选择放到正式业务里未必合适，取决于要不要保证原子性。

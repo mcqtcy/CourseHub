@@ -1,63 +1,35 @@
-<div align="center">
+# CourseHub
 
-# CourseHub · 教务选课管理系统
+教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
-基于 **Spring Boot 3 + MyBatis + Shiro** 的教学管理系统，覆盖课程、教师、学生、成绩与选课全流程
+这套东西原来是《Java Web 应用开发》的课程设计，放在本地目录 `kcsj` 里，整理成仓库时才改名 CourseHub，代码没动。规模不大：47 个 Java 类、约 2400 行、9 张表、20 个页面，功能就是课程、教师、学生、成绩、选课五块常规增删改查，另外加了菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。
 
-![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.0-6DB33F?logo=springboot&logoColor=white)
-![MyBatis](https://img.shields.io/badge/MyBatis-3.0.3-DC382D)
-![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
-![Shiro](https://img.shields.io/badge/Shiro-2.0.2-9C6ADE)
-![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1-005F0F)
-![License](https://img.shields.io/badge/License-MIT-3DA639)
+花时间最多的不是 CRUD，是权限。Shiro 自带的权限是字符串码（`perms["course:add"]` 这种），而课程设计的要求是"用户能看到哪些菜单，就只能访问哪些地址"。为了不额外维护一套权限码，我直接拿菜单表当权限表用，写了个过滤器按 URL 前缀匹配。这么做的代价写在下面了。
 
-</div>
+## 做了什么
 
----
-
-## 📖 项目简介
-
-CourseHub 是一个面向高校教务场景的课程管理系统。后端采用 Spring Boot 3 与 MyBatis，权限层使用 Shiro 并通过自定义过滤器实现**菜单级**访问控制，前端使用 Thymeleaf + jQuery + ECharts + zTree 服务端渲染。
-
-系统围绕「**课程—学生—教师—成绩—选课**」五个核心实体建模，同时提供操作日志审计、Excel 数据导入导出与统计图表，用于教学场景中的日常排课、选课与成绩管理。
-
-## ✨ 功能特性
-
-| 模块 | 能力 |
+| 模块 | 内容 |
 |---|---|
-| 用户与权限 | 登录 / 注册 / 图形验证码 / 登出；基于 Shiro 的认证与授权，**自定义 `MenuAuthorizationFilter` 按用户的菜单配置做请求级拦截** |
-| 课程管理 | 课程列表分页、新增、修改、删除、Excel 导出 |
-| 教师管理 | 教师信息 CRUD、分页查询、Excel 导出 |
-| 学生管理 | 学生信息 CRUD、分页查询、Excel 导出 |
-| 成绩管理 | 成绩录入、修改、按学生/课程查询、分页 |
-| 选课管理 | 选课与退课、课程下拉联动、选课列表维护 |
-| 课程推荐 | 基于课程热度（被选次数）推荐未选课程，使用 `@ResponseBody` 提供 JSON 接口 |
-| 数据统计 | ECharts 图表展示各课程选课人数、成绩分数段分布 |
-| 操作审计 | AOP 切面拦截全部 Controller，记录方法名、参数、操作人、时间；访问日志由 Filter 单独采集 |
-| 数据导入导出 | 基于 Apache POI 的 Excel 导入/导出（日志、课程、学生、教师） |
+| 登录注册 | 图形验证码、Shiro 认证、加盐 MD5 存密码 |
+| 权限 | 自定义 `MenuAuthorizationFilter`，按 `t_menu.url` 做前缀匹配，菜单和权限共用一张表 |
+| 课程 / 教师 / 学生 | 分页列表、增删改查、Excel 导出 |
+| 成绩 | 录入、修改、按学生或课程查、分页 |
+| 选课 | 选课退课、课程下拉联动、选课记录维护 |
+| 课程推荐 | 按被选次数排序，推没选过的课，`@ResponseBody` 返回 JSON |
+| 统计图 | 各课程选课人数、成绩分数段分布（ECharts） |
+| 日志 | 操作日志走 AOP 切面，访问日志走 Filter，分两张表 |
+| 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
 
-## 🛠 技术栈
+## 技术栈
 
-| 层次 | 选型 | 版本 |
-|---|---|---|
-| 运行环境 | JDK | 17 |
-| 应用框架 | Spring Boot | 3.2.0 |
-| Web 层 | Spring MVC + Thymeleaf | 3.1 |
-| 持久层 | MyBatis + PageHelper | 3.0.3 / 1.4.7 |
-| 数据库 | MySQL + Druid 连接池 | 8.x / 1.2.20 |
-| 权限 | Apache Shiro | 2.0.2 |
-| 切面 | Spring AOP | — |
-| 工具 | Lombok、Apache POI、Log4j | 5.2.5 |
-| 前端 | Thymeleaf、jQuery 3.6、ECharts、zTree | — |
-| 构建 | Maven | — |
+JDK 17、Spring Boot 3.2.0、Spring MVC、Thymeleaf 3.1、MyBatis 3.0.3 + PageHelper 1.4.7、MySQL 8 + Druid 1.2.20、Shiro 2.0.2、Spring AOP、Lombok、Apache POI、Log4j，前端 jQuery 3.6 + ECharts + zTree，构建用 Maven。
 
-## 🏗 系统架构
+## 一个请求会经过什么
 
 ```mermaid
 flowchart LR
-    A["浏览器<br/>Thymeleaf 页面"] -->|HTTP 请求| B["Shiro 过滤器链<br/>authc + menu"]
-    B --> C["Controller<br/>参数校验 / 视图返回"]
+    A["浏览器<br/>Thymeleaf 页面"] -->|HTTP| B["Shiro 过滤器链<br/>authc + menu"]
+    B --> C["Controller<br/>参数校验 / 返回视图"]
     C --> D["Service<br/>业务逻辑"]
     D --> E["Mapper<br/>MyBatis XML"]
     E --> F[("MySQL<br/>course_sys")]
@@ -65,149 +37,119 @@ flowchart LR
     B -.->|AccessLogFilter| H[("访问日志<br/>t_access_log")]
 ```
 
-**权限设计**：`t_user` 保存账号与加盐 MD5 密码；`t_menu` 既是菜单树（`pid` 自关联），其 `url` 又作为权限标识；`t_user_menu` 维护用户与菜单的授权关系。`MenuAuthorizationFilter` 在请求进入 Controller 前校验当前用户是否有对应菜单权限，未授权统一跳转登录页。
+权限这套是这样搭的：`t_user` 存账号和加盐 MD5 密码；`t_menu` 既是菜单树（`pid` 自关联），`url` 又直接当权限标识；`t_user_menu` 记谁被授权了哪些菜单。请求进 Controller 之前，`MenuAuthorizationFilter` 拿当前用户的菜单 URL 集合和请求路径做前缀匹配，不匹配就跳回登录页。
 
-## 🗄 数据库设计
+这样"加一条菜单"和"给一个角色开一个权限"是同一个动作，少维护一张表。代价是权限粒度只到页面和接口，做不到按钮级——真要细到按钮，这套设计得重做。
 
-数据库脚本：`sql/course_sys.sql`（建库 + 建表 + 初始数据）。**完整 ER 图、字段说明与设计取舍见 [docs/database.md](docs/database.md)。**
+## 数据库
 
-| 表名 | 说明 |
+脚本是 `sql/course_sys.sql`，建库、建表、初始数据都在里面。ER 图、字段说明和当时的设计考虑在 [docs/database.md](docs/database.md)。
+
+| 表 | 说明 |
 |---|---|
-| `t_user` | 用户账号、加盐 MD5 密码、角色（0 普通 / 1 管理员） |
+| `t_user` | 账号、加盐 MD5 密码、角色（0 普通 / 1 管理员） |
 | `t_menu` | 菜单树，`pid` 自关联，`url` 兼作权限标识 |
-| `t_user_menu` | 用户—菜单授权关系 |
-| `t_teacher` | 教师信息 |
-| `t_student` | 学生信息 |
-| `t_course` | 课程信息 |
-| `t_sc` | 选课与成绩关联表（学生 × 课程） |
-| `t_log` | 操作日志（AOP 采集） |
-| `t_access_log` | 访问日志（Filter 采集） |
+| `t_user_menu` | 用户和菜单的授权关系 |
+| `t_teacher` / `t_student` | 教师、学生档案 |
+| `t_course` | 课程，`tid` 关联授课教师 |
+| `t_sc` | 选课与成绩，联合主键 `(sid, cid)` |
+| `t_log` | 操作日志，AOP 写入 |
+| `t_access_log` | 访问日志，Filter 写入 |
 
-## 🚀 快速开始
+## 本地跑起来
 
-### 1. 环境要求
-
-- JDK 17+
-- Maven 3.6+
-- MySQL 8.0+
-
-### 2. 初始化数据库
+环境：JDK 17+、Maven 3.6+、MySQL 8.0+。
 
 ```bash
+# 1. 建库
 mysql -uroot -p < sql/course_sys.sql
-```
 
-脚本会自动创建 `course_sys` 库、9 张表，并写入管理员账号与菜单数据。
+# 2. 改 application.yml 里的 datasource（默认 root/root，端口 3306）
 
-### 3. 修改连接配置
-
-编辑 `src/main/resources/application.yml`，按本机情况调整：
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/course_sys?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: root
-```
-
-### 4. 启动
-
-```bash
+# 3. 启动
 mvn spring-boot:run
 ```
 
-内嵌 Tomcat 默认监听 **8080**，浏览器访问 <http://localhost:8080>。
+内嵌 Tomcat 监听 8080，访问 <http://localhost:8080>。默认账号 `admin` / `123456`。
 
-### 5. 默认账号
+密码是 `MD5(明文 + salt)`，盐存在 `t_user.salt` 里，每个用户不一样，所以同一个密码在库里密文也不同。
 
-| 账号 | 密码 | 角色 |
-|---|---|---|
-| `admin` | `123456` | 管理员 |
-
-> 密码以「原文 + 盐值」做 MD5 后入库，盐值存于 `t_user.salt`。
-
-## 📁 项目结构
+## 目录
 
 ```
 CourseHub
 ├── pom.xml
-├── sql/
-│   └── course_sys.sql              # 建库、建表、初始数据
+├── sql/course_sys.sql                    # 建库建表 + 初始数据
 └── src/main/
     ├── java/jhx/design/springboot/
-    │   ├── DesignApplication.java  # 启动类
-    │   ├── aop/                    # LogAspect 操作日志切面
-    │   ├── config/                 # ShiroConfig、UserRealm、
-    │   │                           # MenuAuthorizationFilter、Druid 参数、Log4j 入库
-    │   ├── controller/             # 用户、课程、教师、学生、成绩、选课、
-    │   │                           # 推荐、图表、日志、验证码
-    │   ├── entity/                 # 实体类
-    │   ├── filter/                 # AccessLogFilter 访问日志
-    │   ├── mapper/                 # MyBatis Mapper 接口
-    │   ├── service/                # 业务接口
-    │   │   └── impl/               # 业务实现
-    │   └── util/                   # ExcelUtil（POI）、MD5Util
+    │   ├── DesignApplication.java
+    │   ├── aop/                          # LogAspect
+    │   ├── config/                       # ShiroConfig、UserRealm、MenuAuthorizationFilter、Druid
+    │   ├── controller/                   # 用户、课程、教师、学生、成绩、选课、推荐、图表、日志
+    │   ├── entity/  mapper/  service/
+    │   ├── filter/                       # AccessLogFilter
+    │   └── util/                         # ExcelUtil、MD5Util
     └── resources/
         ├── application.yml
-        ├── mapper/                 # MyBatis XML 映射
-        ├── static/                 # jQuery、ECharts、zTree
-        └── templates/              # Thymeleaf 页面（20 个）
+        ├── mapper/                       # MyBatis XML
+        ├── static/                       # jQuery、ECharts、zTree
+        └── templates/                    # Thymeleaf 页面，20 个
 ```
 
-## 🔌 主要接口
+## 接口
+
+基本都是页面跳转，只有推荐和图表返回 JSON。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/login`、`/register` | 登录 / 注册页 |
-| POST | `/login`、`/register` | 登录 / 注册提交 |
+| GET / POST | `/login`、`/register` | 登录、注册 |
 | GET | `/captcha` | 图形验证码 |
 | GET | `/home` | 首页 |
 | GET | `/course/list` | 课程分页列表 |
-| GET/POST | `/course/add`、`/course/update`、`/course/delete` | 课程增改删 |
-| GET | `/course/export` | 课程 Excel 导出 |
-| GET | `/student/list`、`/teacher/list` | 学生 / 教师列表 |
+| GET / POST | `/course/add`、`/course/update`、`/course/delete` | 课程增改删 |
+| GET | `/course/export` | 导出 Excel |
+| GET | `/student/list`、`/teacher/list` | 学生、教师列表 |
 | GET | `/sc/list` | 选课列表 |
 | GET | `/recommend/api?sid={sid}` | 按热度推荐课程（JSON） |
-| GET | `/chart/courseEnroll` | 各课程选课人数 |
-| GET | `/chart/scoreDistribution` | 成绩分数段分布 |
-| GET | `/log/operationList`、`/log/accessList` | 操作日志 / 访问日志 |
-| GET/POST | `/log/operationExport`、`/log/operationImport` | 日志 Excel 导出 / 导入 |
+| GET | `/chart/courseEnroll`、`/chart/scoreDistribution` | 选课人数、成绩分布 |
+| GET | `/log/operationList`、`/log/accessList` | 操作日志、访问日志 |
+| GET / POST | `/log/operationExport`、`/log/operationImport` | 日志导出、导入 |
 
-## 📚 进阶文档
+## 另外两篇
 
-| 文档 | 内容 |
-|---|---|
-| [docs/database.md](docs/database.md) | 9 张表的 ER 图、字段说明、4 处刻意取舍（联合主键选课、菜单即权限、日志不外键、两种删除策略）、索引现状与下一步 |
-| [docs/auth-flow.md](docs/auth-flow.md) | 登录、权限校验、日志双通道三张时序图 + Excel 导入导出流程，含每个分支的代码落点 |
+- [docs/database.md](docs/database.md)：9 张表的 ER 图、字段、四处设计上的取舍（联合主键、菜单即权限、日志不设外键、删除策略）
+- [docs/auth-flow.md](docs/auth-flow.md)：登录、权限校验、日志采集三张时序图，加 Excel 导入导出的流程，每个分支都能对上代码
 
-## ❓ 常见问题
+## 常见问题
 
 **启动报 `Unknown database 'course_sys'`**
-先执行建库脚本，再启动：`mysql -u root -p < sql/course_sys.sql`。
+库还没建，先跑 `mysql -u root -p < sql/course_sys.sql`。
 
-**登录一直提示验证码错误**
-验证码存在 Session 里，**同一浏览器开多个登录页会互相覆盖**，只留一个标签页重试。另外确认没有禁用 Cookie。
+**一直提示验证码错误**
+验证码存在 Session 里，同一个浏览器开两个登录页会互相覆盖，关掉多余的标签页再试。另外看看 Cookie 有没有被拦。
 
-**页面中文乱码**
-三处都要是 `utf8mb4`：建库语句（脚本里已指定）、连接串（`characterEncoding=utf8&useUnicode=true`）、以及 `server.servlet.encoding.charset=UTF-8`。
+**中文乱码**
+三处都要是 utf8mb4：建库语句、连接串（`characterEncoding=utf8&useUnicode=true`）、`server.servlet.encoding.charset=UTF-8`。
 
 **8080 被占用**
-`application.yml` 里改 `server.port`，或启动时加 `--server.port=8081`。
+改 `application.yml` 里的 `server.port`，或者启动时加 `--server.port=8081`。
 
 **数据库账号密码在哪改**
-`src/main/resources/application.yml` 的 `spring.datasource` 段，Druid 连接池参数同样在此处外置，未硬编码在 Java 里。
+`src/main/resources/application.yml` 的 `spring.datasource` 段，Druid 参数也外置在这里，Java 里没写死。
 
 **Excel 导入报错**
-导入文件必须和汇出的模板表头一致；不一致的行会被收集成错误清单返回页面上，不会整批失败。
+表头必须和导出的模板一致。不一致的行会被收集成错误清单返回到页面，不会整批失败。
 
-## 📝 设计说明
+## 几个说明，包括没做好的地方
 
-- **为什么是单体**：课程设计规模，单机部署即可支撑；未引入微服务与分布式组件，避免过度设计。
-- **权限为何自研过滤器**：Shiro 原生 `perms` 基于字符串通配，本系统希望「菜单即权限」，因此让 `t_menu.url` 直接承担权限标识，配合自定义 Filter 做前缀匹配校验，减少一次权限表维护。
-- **日志双通道**：操作日志用 AOP 切面（业务语义、含参数），访问日志用 Filter（请求级、含 URI 与耗时），两者分开便于不同场景排查。
-- **推荐策略**：按课程被选次数排序并排除已选课程，属于热度推荐，未使用协同过滤或模型。
+- 为什么是单体：课设规模，单机跑就够了，上微服务纯属给自己加活。
+- 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
+- 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
+- 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
+- 没做过压力测试。"万级数据分页是毫秒级"是本地试出来的感受，不是测出来的数。索引也只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补。
 
-## 📄 License
+## License
 
-[MIT](LICENSE)
+MIT
+
+<sub>文档整理过程中有 AI 工具（WorkBuddy / TRAE）辅助，表结构与类名均对照代码核对过。</sub>
