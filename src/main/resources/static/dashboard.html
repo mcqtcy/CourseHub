@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CourseHub · 数据看板</title>
+<script src="/js/echarts.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",Arial,sans-serif;background:#f0f2f5;color:#1f2329;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:30px 22px 60px}
+h1{font-size:21px;font-weight:600}
+.sub{color:#8a9099;font-size:13px;margin:6px 0 22px}
+.kpi{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.kpi div{flex:1;min-width:170px;background:#fff;border:1px solid #e6e9ef;border-radius:10px;padding:18px}
+.kpi b{display:block;font-size:26px;color:#3b6fed;font-weight:600;line-height:1.2}
+.kpi b.green{color:#67c23a}
+.kpi b.orange{color:#e6a23c}
+.kpi span{color:#8a9099;font-size:12px}
+.row{display:flex;gap:18px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid #e6e9ef;border-radius:10px;padding:18px 20px;margin-bottom:18px;flex:1;min-width:420px}
+.card h2{font-size:14px;font-weight:600;margin-bottom:12px;border-left:3px solid #3b6fed;padding-left:9px}
+.chart{width:100%;height:320px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #eef0f4}
+th{color:#8a9099;font-weight:500;background:#fafbfc}
+.rank{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#eef3ff;color:#3b6fed;font-size:11px}
+.rank.top{background:#3b6fed;color:#fff}
+.note{color:#8a9099;font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CourseHub · 数据看板</h1>
+  <div class="sub">复用现有 /chart 接口，无新增 SQL · 选课人数、成绩分布一屏汇总</div>
+
+  <div class="kpi">
+    <div><b id="kCourses">—</b><span>有选课记录的课程数</span></div>
+    <div><b class="green" id="kEnroll">—</b><span>选课总人次</span></div>
+    <div><b class="orange" id="kTop">—</b><span>最热课程选课人数</span></div>
+    <div><b id="kPass">—</b><span>成绩优良占比（优秀+良好）</span></div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h2>各课程选课人数</h2>
+      <div id="bar" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>成绩分布</h2>
+      <div id="pie" class="chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>选课热度排名</h2>
+    <table id="rankTable">
+      <thead><tr><th>排名</th><th>课程</th><th>选课人数</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="note">课程推荐功能按这张表的热度排序，自动排除已选课程。</div>
+  </div>
+</div>
+
+<script>
+function get(url){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',url,true);
+  x.onreadystatechange=function(){if(x.readyState===4){if(x.status===200){try{res(JSON.parse(x.responseText))}catch(e){rej(e)}}else rej(x.status)}};x.send();});}
+
+Promise.all([get('/chart/courseEnroll'),get('/chart/scoreDistribution')]).then(function(r){
+  var enroll=r[0]||[], dist=(r[1]&&r[1].data)||[];
+  var total=enroll.reduce(function(s,d){return s+(+d.cnt||0)},0);
+  var top=enroll.length?+enroll[0].cnt:0;
+  var good=dist.filter(function(d){return d.level==='优秀'||d.level==='良好'}).reduce(function(s,d){return s+(+d.cnt||0)},0);
+  var all=dist.reduce(function(s,d){return s+(+d.cnt||0)},0);
+  document.getElementById('kCourses').textContent=enroll.length;
+  document.getElementById('kEnroll').textContent=total;
+  document.getElementById('kTop').textContent=top;
+  document.getElementById('kPass').textContent=all?Math.round(good/all*100)+'%':'—';
+
+  var names=enroll.map(function(d){return d.cname});
+  var counts=enroll.map(function(d){return +d.cnt});
+  var bar=echarts.init(document.getElementById('bar'));
+  bar.setOption({tooltip:{trigger:'axis'},grid:{left:50,right:20,bottom:80,top:20},
+    xAxis:{type:'category',data:names,axisLabel:{interval:0,rotate:30}},
+    yAxis:{type:'value',name:'人数'},
+    series:[{type:'bar',data:counts,itemStyle:{color:'#409EFF',borderRadius:[4,4,0,0]},label:{show:true,position:'top'}}]});
+
+  var colors={'优秀':'#67C23A','良好':'#409EFF','及格':'#E6A23C','不及格':'#F56C6C'};
+  var pie=echarts.init(document.getElementById('pie'));
+  pie.setOption({tooltip:{trigger:'item',formatter:'{b}: {c} ({d}%)'},
+    legend:{orient:'vertical',left:'left'},
+    series:[{type:'pie',radius:['35%','65%'],center:['60%','50%'],
+      data:dist.map(function(d){return {name:d.level,value:+d.cnt}}),
+      itemStyle:{color:function(p){return colors[p.name]||'#909399'}},
+      label:{formatter:'{b} {d}%'}}]});
+
+  var tb=document.querySelector('#rankTable tbody');
+  enroll.forEach(function(d,i){var tr=document.createElement('tr');
+    tr.innerHTML='<td><span class="rank'+(i<3?' top':'')+'">'+(i+1)+'</span></td><td>'+d.cname+'</td><td>'+d.cnt+'</td>';
+    tb.appendChild(tr);});
+  window.onresize=function(){bar.resize();pie.resize();};
+}).catch(function(e){
+  document.querySelector('.wrap').insertAdjacentHTML('beforeend',
+    '<div class="note">数据加载失败，请确认已登录且数据库有选课记录。（'+e+'）</div>');
+});
+</script>
+</body>
+</html>

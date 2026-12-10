@@ -85,7 +85,8 @@ INSERT INTO t_menu(pid, name, url) VALUES
 (0, '日志中心', NULL),
 (6, '操作日志', '/log/operationList'),
 (6, '访问日志', '/log/accessList'),
-(0, '用户管理', '/user/list');
+(0, '用户管理', '/user/list'),
+(0, '数据看板', '/chart/dashboard');
 
 INSERT INTO t_teacher (t_name, t_sex, t_age, t_phone, t_dept) VALUES
 ('张教授', '男', 45, '13800138001', '计算机学院'),

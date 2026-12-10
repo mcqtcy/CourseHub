@@ -112,6 +112,7 @@ CourseHub
 | GET | `/sc/list` | 选课列表 |
 | GET | `/recommend/api?sid={sid}` | 按热度推荐课程（JSON） |
 | GET | `/chart/courseEnroll`、`/chart/scoreDistribution` | 选课人数、成绩分布 |
+| GET | `/chart/dashboard` | 数据看板（汇总上面两个接口，一屏展示） |
 | GET | `/log/operationList`、`/log/accessList` | 操作日志、访问日志 |
 | GET / POST | `/log/operationExport`、`/log/operationImport` | 日志导出、导入 |
 

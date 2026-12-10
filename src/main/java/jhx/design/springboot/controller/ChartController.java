@@ -23,6 +23,12 @@ public class ChartController {
         return "chart";
     }
 
+    // 数据看板：静态页，复用下面两个接口，不新增 SQL
+    @GetMapping("/dashboard")
+    public String dashboard() {
+        return "redirect:/dashboard.html";
+    }
+
     @GetMapping("/courseEnroll")
     @ResponseBody
     public List<Map<String, Object>> courseEnroll() {
