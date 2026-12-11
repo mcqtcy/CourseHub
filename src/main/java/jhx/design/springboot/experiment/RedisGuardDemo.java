@@ -23,7 +23,7 @@ import java.util.concurrent.locks.ReentrantLock;
  *   javac -encoding UTF-8 -d /tmp/coursehub-guard src/main/java/jhx/design/springboot/util/RedisCache.java src/main/java/jhx/design/springboot/experiment/RedisGuardDemo.java
  *   java -Dfile.encoding=UTF-8 -cp /tmp/coursehub-guard jhx.design.springboot.experiment.RedisGuardDemo
  *
- * 边界（面试必须说清，别当生产实现讲）：
+ * 实现范围（与生产实现的差别）：
  *   - 布隆过滤器用 BitSet 手写，生产用 RedisBloom / Guava BloomFilter；
  *   - 击穿锁这里是进程内 ReentrantLock，多实例部署要换 Redis SETNX / Redisson；
  *   - 缓存层用 JDK Map 模拟，真实环境就是 RedisCache 的 setex/get（RESP 客户端已现成）。
