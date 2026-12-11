@@ -1,7 +1,7 @@
 # 并发与线程安全实验
 
 代码：`src/main/java/jhx/design/springboot/experiment/concurrency/ConcurrencyDemo.java`
-纯 JDK 实现，不依赖 Spring、Redis 或数据库。全部实验跑多轮并统计偏差轮数，不靠单次运行看现象。
+纯 JDK 实现，不依赖 Spring、Redis 或数据库。除计数器外每个场景跑 5 轮并统计偏差轮数，不靠单次运行看现象。
 
 ## 一、环境
 

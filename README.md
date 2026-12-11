@@ -200,7 +200,7 @@ java -Dfile.encoding=UTF-8 -cp /tmp/coursehub-guard jhx.design.springboot.experi
 
 ## 并发与线程安全实验（纯 JDK，零新增依赖）
 
-`experiment/concurrency/ConcurrencyDemo.java` 覆盖五个场景：共享计数器、并发写入 HashMap 与 ArrayList、双重检查锁、线程池参数与四种拒绝策略、共享 SimpleDateFormat。每个场景跑 5 轮并统计偏差轮数。
+`experiment/concurrency/ConcurrencyDemo.java` 覆盖五个场景：共享计数器、并发写入 HashMap 与 ArrayList、双重检查锁、线程池参数与四种拒绝策略、共享 SimpleDateFormat。多数场景跑 5 轮并统计偏差轮数。
 
 ```bash
 javac -encoding UTF-8 -d out/cc \
