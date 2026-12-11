@@ -70,6 +70,8 @@ mysql -uroot -p < sql/course_sys.sql
 mvn spring-boot:run
 ```
 
+Linux / macOS / WSL 可直接 `./run.sh` 一键启动（内含 Java / Maven / MySQL 3306 检查，Windows 用 IDEA 或上面的命令）。
+
 内嵌 Tomcat 监听 8080，访问 <http://localhost:8080>。默认账号 `admin` / `123456`。
 
 密码是 `MD5(明文 + salt)`，盐存在 `t_user.salt` 里，每个用户不一样，所以同一个密码在库里密文也不同。
@@ -79,7 +81,9 @@ mvn spring-boot:run
 ```
 CourseHub
 ├── pom.xml
+├── run.sh                                # 一键启动，Linux / macOS / WSL
 ├── sql/course_sys.sql                    # 建库建表 + 初始数据
+├── docs/                                 # 数据库、鉴权流程、设计模式、并发实验、产品文档
 └── src/main/
     ├── java/jhx/design/springboot/
     │   ├── DesignApplication.java
@@ -88,7 +92,9 @@ CourseHub
     │   ├── controller/                   # 用户、课程、教师、学生、成绩、选课、推荐、图表、日志
     │   ├── entity/  mapper/  service/
     │   ├── filter/                       # AccessLogFilter
-    │   └── util/                         # ExcelUtil、MD5Util
+    │   ├── util/                         # ExcelUtil、MD5Util、RedisCache
+    │   └── experiment/                   # RedisCacheDemo、RedisGuardDemo、concurrency/ConcurrencyDemo
+    ├── test/java/                        # 14 条 JUnit 5 测试
     └── resources/
         ├── application.yml
         ├── mapper/                       # MyBatis XML
@@ -116,10 +122,15 @@ CourseHub
 | GET | `/log/operationList`、`/log/accessList` | 操作日志、访问日志 |
 | GET / POST | `/log/operationExport`、`/log/operationImport` | 日志导出、导入 |
 
-## 另外两篇
+## 文档与测试
 
 - [docs/database.md](docs/database.md)：9 张表的 ER 图、字段、四处设计上的取舍（联合主键、菜单即权限、日志不设外键、删除策略）
 - [docs/auth-flow.md](docs/auth-flow.md)：登录、权限校验、日志采集三张时序图，加 Excel 导入导出的流程，每个分支都能对上代码
+- [docs/design-patterns.md](docs/design-patterns.md)：代理、责任链、模板方法、工厂四种模式在代码中的对应位置
+- [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
+- [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
+- [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
+- [src/test/java/](src/test/java/)：JUnit 5 测试 14 条，覆盖 MD5 工具类与菜单权限过滤（`mvn test`，依赖已在 pom 中）
 
 ## 常见问题
 
@@ -148,6 +159,67 @@ CourseHub
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
 - 没做过压力测试。"万级数据分页是毫秒级"是本地试出来的感受，不是测出来的数。索引也只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补。
+
+## Redis 缓存小实验（选做，零新增依赖）
+
+课程热度榜这类"读多写少、允许短暂过期"的数据适合缓存。这里没引 `spring-boot-starter-data-redis`，而是用 JDK Socket 按 RESP 协议手写了 `RedisCache`（`src/main/java/jhx/design/springboot/util/RedisCache.java`），只实现 SETEX / GET / DEL / PING，用于说明 key 设计、TTL 与缓存旁路回源；生产环境应换成 RedisTemplate / Lettuce。
+
+两个演示程序在 `experiment` 包（`src/main/java/jhx/design/springboot/experiment/`），`RedisCache` 在 `util` 包。
+
+```bash
+# 前置：本机 Redis 在 6379（redis-server / Redis 服务已启动）
+# 在项目根目录执行
+javac -encoding UTF-8 -d /tmp/redisdemo \
+  src/main/java/jhx/design/springboot/util/RedisCache.java \
+  src/main/java/jhx/design/springboot/experiment/RedisCacheDemo.java
+java -Dfile.encoding=UTF-8 -cp /tmp/redisdemo jhx.design.springboot.experiment.RedisCacheDemo
+```
+
+示例输出：第 1 次回源 139ms、第 2 次命中 1ms，结束删除 key（`course:hot:enroll`，TTL 60s）。缓存旁路：命中直接返回，未命中回源并写回。
+
+### 缓存三问题对比实验（穿透 / 击穿 / 雪崩）
+
+在上面旁路缓存的基础上，`experiment/RedisGuardDemo.java` 用纯 JDK 量化三个问题在不防护与防护下的差异，缓存层用 JDK Map 模拟（实际对应 `RedisCache` 的 setex/get）。
+
+```bash
+javac -encoding UTF-8 -d /tmp/coursehub-guard \
+  src/main/java/jhx/design/springboot/util/RedisCache.java \
+  src/main/java/jhx/design/springboot/experiment/RedisGuardDemo.java
+java -Dfile.encoding=UTF-8 -cp /tmp/coursehub-guard jhx.design.springboot.experiment.RedisGuardDemo
+```
+
+本机实测输出（2026-12-10）：
+
+| 场景 | 不防护 | 防护后 | 手段 |
+|---|---|---|---|
+| 穿透：10000 次查询中 9000 次是不存在的课程 ID | 回源 9000 次（约 18000ms） | 回源 85 次（约 170ms），拦截率 99.06% | BitSet 手写布隆过滤器，三个 FNV-1a 哈希 |
+| 击穿：热点 key 过期瞬间 200 并发 | 回源 200 次 | 回源 1 次 | 进程内 ReentrantLock + double-check |
+| 雪崩：100 个热点 key 的过期分布 | 100 个挤在第 60 秒同一时刻过期 | 峰值 6 个，分散到 47 个时间点 | TTL 加 0~59 秒随机抖动 |
+
+生产环境需替换：布隆过滤器用 RedisBloom / Guava；击穿锁为进程内实现，多实例部署需换 Redis SETNX / Redisson；此处未引第三方库。
+
+## 并发与线程安全实验（纯 JDK，零新增依赖）
+
+`experiment/concurrency/ConcurrencyDemo.java` 覆盖五个场景：共享计数器、并发写入 HashMap 与 ArrayList、双重检查锁、线程池参数与四种拒绝策略、共享 SimpleDateFormat。每个场景跑 5 轮并统计偏差轮数。
+
+```bash
+javac -encoding UTF-8 -d out/cc \
+  src/main/java/jhx/design/springboot/experiment/concurrency/ConcurrencyDemo.java
+java -cp out/cc jhx.design.springboot.experiment.concurrency.ConcurrencyDemo all
+# 可选参数：counter / map / list / dcl / pool / date
+```
+
+本机实测（JDK 21，16 核，2026-12-11）：
+
+| 场景 | 无防护 | 线程安全实现 |
+|---|---|---|
+| 8 线程 × 100 万次累加 | 实测 2,610,715 / 8,000,000，丢失 67.4% | AtomicLong 800 万全中 89ms；LongAdder 800 万全中 26ms |
+| 4 线程各 put 4000 个 key 进 HashMap | 5/5 轮丢数据，最差缺失 20.0%，全程无异常 | ConcurrentHashMap 5/5 轮 size 精确 |
+| 4 线程各 add 2000 个元素进 ArrayList | 5/5 轮丢元素，最差缺失 59.0%，单轮抛过 ArrayIndexOutOfBoundsException | CopyOnWriteArrayList 数量精确，耗时 25ms 对 0–2ms |
+| 共享 SimpleDateFormat 2 万次格式化 | 结果错误 53.1%，但零异常 | ThreadLocal 与 DateTimeFormatter 均 0 错 |
+| 线程池 core=2 max=8 + 无界队列 | poolSize 恒为 2，队列积压 18，max 不生效 | 有界队列容量 4 时容量上限 12，超出才进拒绝策略 |
+
+双重检查锁一项是负结果：非 volatile 版在本机 400 万次读取中未观测到未初始化实例，说明该重排序依赖内存模型、不能靠压测证伪，写法仍须加 `volatile`。明细与口径见 [docs/concurrency-experiments.md](docs/concurrency-experiments.md)。
 
 ## License
 

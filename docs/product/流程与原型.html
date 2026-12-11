@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教务选课与成绩管理 · 流程与低保真原型</title>
+<style>
+  :root{
+    --ink:#1b2430; --ink2:#4a5568; --ink3:#7b8794;
+    --line:#d5dbe3; --line2:#e8ecf1; --bg:#f6f7f9; --card:#ffffff;
+    --accent:#2f5d8a; --accent-soft:#eaf1f8; --warn:#8a5a2f; --warn-soft:#fbf2e7;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,sans-serif;
+       font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:960px;margin:0 auto;padding:36px 24px 60px;}
+  header{border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:8px;}
+  header h1{font-size:19px;margin:0 0 8px;letter-spacing:.3px;}
+  header .meta{font-size:12.5px;color:var(--ink3);}
+  header .meta span{display:inline-block;margin-right:18px;}
+  h2{font-size:16px;margin:38px 0 6px;padding-left:10px;border-left:3px solid var(--accent);}
+  h2 .no{color:var(--ink3);font-weight:400;font-size:13px;margin-right:6px;}
+  p.note{color:var(--ink2);font-size:13px;margin:4px 0 16px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px 20px;}
+  svg{display:block;width:100%;height:auto;}
+  .box{fill:#fff;stroke:#9aa7b6;stroke-width:1.4;}
+  .box-k{fill:#eef3f8;stroke:#6f89a5;stroke-width:1.4;}
+  .box-w{fill:#fbf3e9;stroke:#b58b5c;stroke-width:1.4;}
+  .dmd{fill:#fff;stroke:#6f89a5;stroke-width:1.4;}
+  .t{font-family:"Microsoft YaHei",sans-serif;font-size:13px;fill:#1b2430;}
+  .tb{font-family:"Microsoft YaHei",sans-serif;font-size:13px;fill:#1b2430;font-weight:700;}
+  .ts{font-family:"Microsoft YaHei",sans-serif;font-size:11.5px;fill:#7b8794;}
+  .arw{stroke:#6b7a8d;stroke-width:1.3;fill:none;}
+  .lbl{font-family:"Microsoft YaHei",sans-serif;font-size:11.5px;fill:#8a5a2f;}
+  .legend{font-size:12px;color:var(--ink3);margin-top:10px;}
+  .legend i{display:inline-block;width:10px;height:10px;border:1px solid #9aa7b6;background:#fff;
+            margin:0 5px 0 14px;vertical-align:-1px;}
+  .legend i.k{background:#eef3f8;border-color:#6f89a5;}
+  .legend i.w{background:#fbf3e9;border-color:#b58b5c;}
+
+  /* 状态条 */
+  .states{display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:12px;}
+  .step{display:inline-flex;align-items:center;gap:10px;}
+  .st{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 16px;font-size:13px;white-space:nowrap;}
+  .st b{font-weight:600;}
+  .st.on{background:var(--accent-soft);border-color:#9db8d2;}
+  .st .sub{font-size:11.5px;color:var(--ink3);margin-left:6px;}
+  .arrowx{color:var(--ink3);font-size:14px;}
+
+  /* 线框原型 */
+  .frames{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .frame{background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden;}
+  .frame .cap{background:#f0f3f7;border-bottom:1px solid var(--line);
+              padding:7px 12px;font-size:12.5px;color:var(--ink2);font-weight:600;}
+  .frame .body{padding:14px;}
+  .nav{background:#3a4553;color:#fff;font-size:11.5px;padding:5px 10px;border-radius:2px;}
+  .nav span{opacity:.9;margin-right:12px;}
+  .row{display:flex;align-items:center;margin-bottom:9px;font-size:12.5px;}
+  .row .lab{width:52px;color:var(--ink2);flex:none;}
+  .field{flex:1;border:1px solid #c6cedb;background:#fafbfc;border-radius:2px;
+         padding:5px 8px;color:var(--ink3);font-size:12px;}
+  .btn{display:inline-block;border:1px solid #b9c3d0;background:#fff;border-radius:2px;
+       padding:3px 10px;font-size:11.5px;color:var(--ink2);}
+  .btn.p{background:#4a6f96;border-color:#4a6f96;color:#fff;}
+  .tiny{font-size:11px;color:var(--ink3);}
+  table.wf{width:100%;border-collapse:collapse;font-size:11.5px;margin:8px 0 6px;}
+  table.wf th,table.wf td{border:1px solid #dde2ea;padding:4px 6px;text-align:center;}
+  table.wf th{background:#f4f6f9;color:#5a6674;font-weight:600;}
+  table.wf td.l{text-align:left;}
+  table.wf tr.bad td{background:#fdf6ee;}
+  .pager{font-size:11px;color:var(--ink3);text-align:center;margin-top:6px;}
+  .mark{display:inline-block;background:var(--warn-soft);color:var(--warn);
+        border:1px solid #e0cdb4;border-radius:2px;padding:0 4px;font-size:10.5px;vertical-align:1px;}
+  .callout{border-left:2px solid var(--line);padding:2px 0 2px 10px;color:var(--ink2);
+           font-size:12px;margin:8px 0 0;}
+  .kpi{display:flex;gap:8px;margin-bottom:8px;}
+  .kpi div{flex:1;border:1px solid var(--line);border-radius:2px;padding:6px;text-align:center;font-size:11.5px;color:var(--ink2);}
+  .kpi b{display:block;font-size:16px;color:var(--ink);}
+  footer{margin-top:46px;border-top:1px solid var(--line);padding-top:12px;
+         font-size:12px;color:var(--ink3);}
+  @media (max-width:760px){.frames{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>教务选课与成绩管理 · 流程与原型</h1>
+  <div class="meta">
+    <span>对应系统：CourseHub</span>
+    <span>版本 v1.0</span>
+    <span>2026-12-11</span>
+    <span>配套文档：PRD-教务选课与成绩管理.md</span>
+  </div>
+</header>
+
+<h2><span class="no">01</span>登记选课主流程</h2>
+<p class="note">课程下拉只列该生未选过的课；提交后由联合主键兜底拦截重复登记。</p>
+<div class="card">
+<svg viewBox="0 0 760 800" role="img" aria-label="登记选课流程图">
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#6b7a8d"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="180" y="20" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="51" text-anchor="middle">进入新增页</text>
+
+  <rect class="box" x="180" y="104" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="135" text-anchor="middle">选择学生</text>
+
+  <rect class="box-k" x="180" y="188" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="212" text-anchor="middle">请求待选课程</text>
+  <text class="ts" x="285" y="228" text-anchor="middle">接口 /sc/api/courses</text>
+
+  <polygon class="dmd" points="285,264 395,298 285,332 175,298"/>
+  <text class="t" x="285" y="302" text-anchor="middle">待选为空？</text>
+
+  <rect class="box-w" x="520" y="272" width="200" height="52" rx="3"/>
+  <text class="t" x="620" y="296" text-anchor="middle">无课可选</text>
+  <text class="ts" x="620" y="312" text-anchor="middle">无法提交</text>
+
+  <rect class="box" x="180" y="366" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="397" text-anchor="middle">选择课程</text>
+
+  <rect class="box" x="180" y="450" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="474" text-anchor="middle">填写成绩</text>
+  <text class="ts" x="285" y="490" text-anchor="middle">可留空，表示未出分</text>
+
+  <rect class="box" x="180" y="534" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="565" text-anchor="middle">提交 /sc/add</text>
+
+  <polygon class="dmd" points="285,612 395,646 285,680 175,646"/>
+  <text class="t" x="285" y="650" text-anchor="middle">主键冲突？</text>
+
+  <rect class="box-w" x="520" y="620" width="200" height="52" rx="3"/>
+  <text class="t" x="620" y="644" text-anchor="middle">拒绝写入</text>
+  <text class="ts" x="620" y="660" text-anchor="middle">整条不落库</text>
+
+  <rect class="box-k" x="180" y="714" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="745" text-anchor="middle">写入 t_sc，回列表</text>
+
+  <line class="arw" x1="285" y1="72"  x2="285" y2="104" marker-end="url(#a)"/>
+  <line class="arw" x1="285" y1="156" x2="285" y2="188" marker-end="url(#a)"/>
+  <line class="arw" x1="285" y1="240" x2="285" y2="264" marker-end="url(#a)"/>
+  <line class="arw" x1="395" y1="298" x2="520" y2="298" marker-end="url(#a)"/>
+  <text class="lbl" x="448" y="291" text-anchor="middle">是</text>
+  <line class="arw" x1="285" y1="332" x2="285" y2="366" marker-end="url(#a)"/>
+  <text class="lbl" x="295" y="355">否</text>
+  <line class="arw" x1="285" y1="418" x2="285" y2="450" marker-end="url(#a)"/>
+  <line class="arw" x1="285" y1="502" x2="285" y2="534" marker-end="url(#a)"/>
+  <line class="arw" x1="285" y1="586" x2="285" y2="612" marker-end="url(#a)"/>
+  <line class="arw" x1="395" y1="646" x2="520" y2="646" marker-end="url(#a)"/>
+  <text class="lbl" x="448" y="639" text-anchor="middle">是</text>
+  <line class="arw" x1="285" y1="680" x2="285" y2="714" marker-end="url(#a)"/>
+  <text class="lbl" x="295" y="703">否</text>
+</svg>
+<div class="legend"><i class="k"></i>系统交互<i></i>用户操作<i class="w"></i>拦截或终止</div>
+</div>
+
+<h2><span class="no">02</span>批量导入流程</h2>
+<p class="note">逐行解析，无效行跳过；有效行一次性批量插入，任一条失败则整批回滚。</p>
+<div class="card">
+<svg viewBox="0 0 760 460" role="img" aria-label="批量导入流程图">
+  <rect class="box" x="180" y="20" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="51" text-anchor="middle">选择 xlsx 文件</text>
+
+  <rect class="box" x="180" y="104" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="135" text-anchor="middle">逐行读取</text>
+
+  <polygon class="dmd" points="285,166 405,200 285,234 165,200"/>
+  <text class="t" x="285" y="196" text-anchor="middle">列数≥3 且</text>
+  <text class="t" x="285" y="212" text-anchor="middle">主键非空？</text>
+
+  <rect class="box-w" x="520" y="174" width="200" height="52" rx="3"/>
+  <text class="t" x="620" y="198" text-anchor="middle">跳过该行</text>
+  <text class="ts" x="620" y="214" text-anchor="middle">继续读下一行</text>
+
+  <rect class="box-k" x="180" y="280" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="304" text-anchor="middle">有效行批量插入</text>
+  <text class="ts" x="285" y="320" text-anchor="middle">单事务</text>
+
+  <rect class="box" x="180" y="364" width="210" height="52" rx="3"/>
+  <text class="t" x="285" y="395" text-anchor="middle">成功，回列表</text>
+
+  <rect class="box-w" x="520" y="364" width="200" height="52" rx="3"/>
+  <text class="t" x="620" y="388" text-anchor="middle">失败</text>
+  <text class="ts" x="620" y="404" text-anchor="middle">整批回滚</text>
+
+  <line class="arw" x1="285" y1="72" x2="285" y2="104" marker-end="url(#a)"/>
+  <line class="arw" x1="285" y1="156" x2="285" y2="166" marker-end="url(#a)"/>
+  <line class="arw" x1="405" y1="200" x2="520" y2="200" marker-end="url(#a)"/>
+  <text class="lbl" x="452" y="193" text-anchor="middle">否</text>
+  <line class="arw" x1="285" y1="234" x2="285" y2="280" marker-end="url(#a)"/>
+  <text class="lbl" x="295" y="262">是</text>
+  <line class="arw" x1="285" y1="332" x2="285" y2="364" marker-end="url(#a)"/>
+  <path class="arw" d="M390,306 H455 V390 H520" marker-end="url(#a)"/>
+  <text class="lbl" x="466" y="352" text-anchor="middle">插入异常</text>
+</svg>
+</div>
+
+<h2><span class="no">03</span>一条记录的业务状态</h2>
+<p class="note">状态由两个字段决定：记录是否存在、成绩是否为空。系统为物理删除，没有「已退课」的留痕状态。</p>
+<div class="card">
+  <div class="states">
+    <span class="step">
+      <span class="st on"><b>已选未出分</b><span class="sub">t_sc 有记录，score = NULL</span></span>
+      <span class="arrowx">→</span>
+    </span>
+    <span class="step">
+      <span class="st on"><b>已出分</b><span class="sub">score 有值，可反复修改</span></span>
+      <span class="arrowx">→</span>
+    </span>
+    <span class="st"><b>记录消失</b><span class="sub">删除后成绩一并丢失</span></span>
+  </div>
+  <p class="callout">「已退课」不可追溯是当前设计的短板，迭代建议 R-04 已提出归档方案：删除前写入归档表并留原因。</p>
+</div>
+
+<h2><span class="no">04</span>低保真原型</h2>
+<p class="note">按现有页面结构绘制，三人称标注为交互说明，不代表最终视觉。</p>
+<div class="frames">
+
+  <div class="frame">
+    <div class="cap">屏 1 · 新增选课与成绩</div>
+    <div class="body">
+      <div class="nav"><span>课程</span><span>教师</span><span>学生</span><span>选课成绩</span></div>
+      <div style="margin:12px 0 10px;font-size:13px;font-weight:600;">新增成绩记录</div>
+      <div class="row"><div class="lab">学生</div><div class="field">20240101 - 张 * 明　▾</div></div>
+      <div class="row"><div class="lab">课程</div><div class="field">C003 - 数据结构　▾</div></div>
+      <div class="row"><div class="lab">成绩</div><div class="field">86.5　<span class="tiny">（可留空）</span></div></div>
+      <div style="margin-top:12px;">
+        <span class="btn p">保存</span>
+        <span class="btn" style="margin-left:8px;">返回</span>
+      </div>
+      <p class="callout"><span class="mark">说明</span> 课程下拉的选项来自「未选课程」接口，已选课程不会出现；成绩输入框步长 0.5。</p>
+    </div>
+  </div>
+
+  <div class="frame">
+    <div class="cap">屏 2 · 成绩列表</div>
+    <div class="body">
+      <div class="nav"><span>课程</span><span>教师</span><span>学生</span><span>选课成绩</span></div>
+      <div style="display:flex;gap:6px;margin:10px 0;">
+        <div class="field" style="flex:1;">按学生姓名搜索</div>
+        <div class="field" style="flex:1;">按课程名搜索</div>
+        <span class="btn">搜索</span>
+      </div>
+      <div style="margin-bottom:6px;">
+        <span class="btn">新增</span>
+        <span class="btn">批量删除</span>
+        <span class="btn">导出 Excel</span>
+        <span class="btn">导入 Excel</span>
+      </div>
+      <table class="wf">
+        <tr><th>☐</th><th>学号</th><th>姓名</th><th>课程</th><th>成绩</th><th>操作</th></tr>
+        <tr><td>☐</td><td>20240101</td><td>张 * 明</td><td>数据结构</td><td>86.5</td><td>修改 删除</td></tr>
+        <tr><td>☐</td><td>20240102</td><td>李 * 华</td><td>操作系统</td><td>—</td><td>修改 删除</td></tr>
+        <tr><td>☐</td><td>20240103</td><td>王 *</td><td>计算机网络</td><td>58.0</td><td>修改 删除</td></tr>
+        <tr><td>☐</td><td>20240104</td><td>赵 * 宇</td><td>数据库</td><td>92.0</td><td>修改 删除</td></tr>
+      </table>
+      <div class="pager">共 128 条　第 1/26 页</div>
+      <p class="callout"><span class="mark">缺口</span> 成绩为空时单元格留白，「未录入」和「0 分」在页面上难区分（P2）。</p>
+    </div>
+  </div>
+
+  <div class="frame" style="grid-column:1 / -1;">
+    <div class="cap">屏 3 · 导入结果（迭代后形态）</div>
+    <div class="body">
+      <div class="kpi">
+        <div>有效行<b>41</b></div>
+        <div>成功<b>38</b></div>
+        <div>失败<b>3</b></div>
+      </div>
+      <table class="wf">
+        <tr><th>行号</th><th>学号</th><th>课程编号</th><th>成绩</th><th>失败原因</th></tr>
+        <tr class="bad"><td>7</td><td class="l">—</td><td>101</td><td>88</td><td class="l">学号为空</td></tr>
+        <tr class="bad"><td>12</td><td>20240108</td><td class="l">—</td><td>75</td><td class="l">课程编号为空</td></tr>
+        <tr class="bad"><td>19</td><td>20240115</td><td>104</td><td>102</td><td class="l">成绩超出 0–100</td></tr>
+      </table>
+      <div><span class="btn">下载失败清单</span><span class="btn" style="margin-left:8px;">仅导入成功行</span></div>
+      <p class="callout"><span class="mark">说明</span> 当前上线版本对无效行静默跳过，本屏为迭代建议 R-02 落地后的形态，用于对照差距。</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  文档与代码保持一致。流程图中接口地址、状态判定、事务边界均取自 <code>ScoreController</code>、<code>ScoreServiceImpl</code>、<code>ScoreMapper.xml</code> 与 <code>sc-add.html</code>、<code>sc-list.html</code>。
+</footer>
+
+</div>
+</body>
+</html>
