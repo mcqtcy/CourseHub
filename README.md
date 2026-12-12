@@ -2,9 +2,9 @@
 
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
-这套东西原来是《Java Web 应用开发》的课程设计，放在本地目录 `kcsj` 里，整理成仓库时才改名 CourseHub，代码没动。规模不大：47 个 Java 类、约 2400 行、9 张表、20 个页面，功能就是课程、教师、学生、成绩、选课五块常规增删改查，另外加了菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。
+项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub，代码未改。规模为 47 个 Java 类、约 2400 行、9 张表、20 个页面，覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。
 
-花时间最多的不是 CRUD，是权限。Shiro 自带的权限是字符串码（`perms["course:add"]` 这种），而课程设计的要求是"用户能看到哪些菜单，就只能访问哪些地址"。为了不额外维护一套权限码，我直接拿菜单表当权限表用，写了个过滤器按 URL 前缀匹配。这么做的代价写在下面了。
+实现重点是权限。Shiro 的权限码是字符串（`perms["course:add"]`），需求是"用户能看到哪些菜单，就只能访问哪些地址"。实现用菜单表承担权限表职责，过滤器按 URL 前缀匹配，代价见下文。
 
 ## 做了什么
 
@@ -39,7 +39,7 @@ flowchart LR
 
 权限这套是这样搭的：`t_user` 存账号和加盐 MD5 密码；`t_menu` 既是菜单树（`pid` 自关联），`url` 又直接当权限标识；`t_user_menu` 记谁被授权了哪些菜单。请求进 Controller 之前，`MenuAuthorizationFilter` 拿当前用户的菜单 URL 集合和请求路径做前缀匹配，不匹配就跳回登录页。
 
-这样"加一条菜单"和"给一个角色开一个权限"是同一个动作，少维护一张表。代价是权限粒度只到页面和接口，做不到按钮级——真要细到按钮，这套设计得重做。
+这样"加一条菜单"和"给一个角色开一个权限"是同一个动作，少维护一张表。代价是权限粒度只到页面和接口，按钮级权限需要调整这套设计。
 
 ## 数据库
 
@@ -56,21 +56,17 @@ flowchart LR
 | `t_log` | 操作日志，AOP 写入 |
 | `t_access_log` | 访问日志，Filter 写入 |
 
-## 本地跑起来
+## 一键启动
 
-环境：JDK 17+、Maven 3.6+、MySQL 8.0+。
+双击 `启动.bat`。脚本检查 JDK、MySQL 3306 与 `course_sys` 库，调用本机 IDEA 内置 Maven 离线启动，不下载依赖；同目录 `run.sh` 用于 Linux / macOS / WSL。
 
-```bash
-# 1. 建库
-mysql -uroot -p < sql/course_sys.sql
-
-# 2. 改 application.yml 里的 datasource（默认 root/root，端口 3306）
-
-# 3. 启动
-mvn spring-boot:run
+```text
+启动.bat          Windows，端口 8080
+启动.bat check    环境与数据库检查
+./run.sh           Linux / macOS / WSL
 ```
 
-Linux / macOS / WSL 可直接 `./run.sh` 一键启动（内含 Java / Maven / MySQL 3306 检查，Windows 用 IDEA 或上面的命令）。
+首次运行需建库：`mysql -uroot -p < sql/course_sys.sql`。数据库连接写在 `src/main/resources/application.yml`（默认 root/root，3306）。
 
 内嵌 Tomcat 监听 8080，访问 <http://localhost:8080>。默认账号 `admin` / `123456`。
 
@@ -81,6 +77,7 @@ Linux / macOS / WSL 可直接 `./run.sh` 一键启动（内含 Java / Maven / My
 ```
 CourseHub
 ├── pom.xml
+├── 启动.bat                              # 一键启动，Windows
 ├── run.sh                                # 一键启动，Linux / macOS / WSL
 ├── sql/course_sys.sql                    # 建库建表 + 初始数据
 ├── docs/                                 # 数据库、鉴权流程、设计模式、并发实验、产品文档
@@ -138,7 +135,7 @@ CourseHub
 库还没建，先跑 `mysql -u root -p < sql/course_sys.sql`。
 
 **一直提示验证码错误**
-验证码存在 Session 里，同一个浏览器开两个登录页会互相覆盖，关掉多余的标签页再试。另外看看 Cookie 有没有被拦。
+验证码存在 Session 里，同一个浏览器开两个登录页会互相覆盖。关闭多余标签页，并确认 Cookie 未被拦截。
 
 **中文乱码**
 三处都要是 utf8mb4：建库语句、连接串（`characterEncoding=utf8&useUnicode=true`）、`server.servlet.encoding.charset=UTF-8`。
@@ -154,7 +151,7 @@ CourseHub
 
 ## 几个说明，包括没做好的地方
 
-- 为什么是单体：课设规模，单机跑就够了，上微服务纯属给自己加活。
+- 单体形态：课设规模，单机部署即可，拆微服务会增加运维成本。
 - 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
@@ -225,4 +222,3 @@ java -cp out/cc jhx.design.springboot.experiment.concurrency.ConcurrencyDemo all
 
 MIT
 
-<sub>文档整理过程中有 AI 工具（WorkBuddy / TRAE）辅助，表结构与类名均对照代码核对过。</sub>
