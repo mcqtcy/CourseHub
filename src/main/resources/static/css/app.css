@@ -1,0 +1,145 @@
+/* 教务选课系统 · 统一页面样式
+ * 所有 Thymeleaf 页面共用；组件类命名保持与原模板一致，替换内联 <style> 后无需改页面结构。
+ * 仅视觉层：配色、间距、圆角、响应式；不含任何业务脚本。 */
+:root{
+  --primary:#409eff;--primary-dark:#337ecc;--primary-soft:#ecf5ff;
+  --success:#67c23a;--danger:#f56c6c;--info:#909399;--warn:#e6a23c;
+  --text:#303133;--text-2:#606266;--muted:#909399;
+  --line:#e4e7ed;--line-soft:#f0f2f5;--bg:#f5f7fa;--surface:#fff;
+  --nav-bg:#1f2430;--radius:8px;--shadow:0 2px 12px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--primary);text-decoration:none}
+h3{border-left:4px solid var(--primary);padding-left:10px;font-size:17px;margin-bottom:16px;color:var(--text)}
+
+/* 顶部导航（列表/表单/图表页） */
+.nav{background:var(--nav-bg);color:#fff;padding:11px 20px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nav a{color:#e8eaed;margin-right:6px;padding:4px 8px;border-radius:5px;font-size:13.5px;transition:background .15s}
+.nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+.nav>span{color:#b8bcc4;font-size:12.5px;margin-left:auto}
+.nav a[style*="float:right"]{margin-left:0}
+
+/* 首页顶栏 */
+.top-bar{background:var(--nav-bg);padding:13px 30px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top-bar h2{color:#fff;font-size:18px}
+.top-bar .user-area{color:#b8bcc4;font-size:13.5px}
+.top-bar .user-area b{color:#fff}
+.top-bar .user-area a{color:#fff;margin-left:15px}
+.role-badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;margin-left:8px}
+.role-admin{background:var(--primary);color:#fff}
+.role-user{background:var(--info);color:#fff}
+
+/* 内容容器 */
+.container{width:92%;max-width:1180px;margin:22px auto}
+body:has(.top-bar) .container{max-width:900px}
+.welcome{margin-bottom:28px}
+.welcome h1{font-size:24px;color:var(--text);margin-bottom:8px}
+.welcome p{color:var(--muted);font-size:14px}
+.menu{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}
+.menu a{display:block;padding:16px 24px;color:var(--text);border-bottom:1px solid var(--line-soft);font-size:15px;transition:background .15s,padding-left .15s}
+.menu a:last-child{border-bottom:0}
+.menu a:hover{background:var(--primary-soft);color:var(--primary);padding-left:30px}
+.menu a span.tag{float:right;font-size:12px;color:var(--muted)}
+
+/* 卡片 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:16px}
+.card h2,.card h3{font-size:15px;margin-bottom:14px}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);font-size:13.5px}
+th,td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line-soft)}
+th{background:#fafbfc;color:var(--text-2);font-weight:600;white-space:nowrap}
+tbody tr:hover{background:#fafcff}
+tr:last-child td{border-bottom:0}
+
+/* 按钮 */
+.btn{display:inline-block;padding:6px 13px;border-radius:5px;color:#fff;font-size:12.5px;border:0;cursor:pointer;transition:opacity .15s,transform .1s;white-space:nowrap;line-height:1.5}
+.btn:hover{opacity:.88}
+.btn:active{transform:translateY(1px)}
+.btn-add,.btn-register{background:var(--success)}
+.btn-edit{background:var(--primary)}
+.btn-del,.btn-batch-del{background:var(--danger)}
+.btn-export{background:var(--info)}
+.btn-cancel{background:var(--info)}
+.btn-login{background:var(--primary);width:100%;padding:11px;font-size:15px}
+.op{white-space:nowrap}
+
+/* 搜索与工具栏 */
+.search-form{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search-form input{padding:7px 10px;width:200px;border:1px solid var(--line);border-radius:5px;font-size:13px;outline:none;font-family:inherit}
+.search-form input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(64,158,255,.12)}
+.search-form button,.search-form a{padding:7px 14px;border:1px solid var(--line);background:var(--surface);border-radius:5px;color:var(--text-2);font-size:13px;cursor:pointer;font-family:inherit}
+.search-form button:hover,.search-form a:hover{border-color:var(--primary);color:var(--primary)}
+.search{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar{margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.import-box{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2)}
+.import-box input[type=file]{padding:5px;border:1px solid var(--line);border-radius:5px;font-size:12px;max-width:220px}
+
+/* 分页 */
+.pager{margin-top:18px;text-align:center;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+.pager a,.pager span{display:inline-block;min-width:32px;padding:5px 11px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--text-2)}
+.pager a:hover{border-color:var(--primary);color:var(--primary)}
+.pager a.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pager b{color:var(--primary)}
+
+/* 表单（add/update） */
+form .form-row,form .form-item{margin-bottom:14px}
+label{display:inline-block;min-width:88px;color:var(--text-2);font-size:13.5px}
+input[type=text],input[type=password],input[type=number],select,textarea{
+  padding:8px 11px;border:1px solid var(--line);border-radius:5px;font-size:13.5px;
+  font-family:inherit;outline:none;background:var(--surface);color:var(--text);transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(64,158,255,.12)}
+
+/* 登录 / 注册：独立全屏渐变风格 */
+body:has(.login-box),body:has(.register-box){
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.login-box,.register-box{width:100%;max-width:380px;background:#fff;border-radius:12px;padding:36px 30px;box-shadow:0 15px 40px rgba(0,0,0,.22)}
+.login-box h3,.register-box h3{text-align:center;color:var(--text);margin-bottom:26px;font-size:22px;border:0;padding:0}
+.form-item{margin-bottom:16px}
+.form-item label{display:block;min-width:0;color:var(--text-2);font-size:13.5px;margin-bottom:6px}
+.form-item input{width:100%}
+.captcha-row{display:flex;gap:8px;align-items:center}
+.captcha-row input{flex:1;min-width:0}
+.captcha-row img{height:38px;border-radius:5px;cursor:pointer;border:1px solid var(--line)}
+.switch-link{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--muted)}
+.switch-link a{color:var(--primary)}
+.tip{font-size:12px;color:var(--muted);margin-top:6px}
+.msg{font-size:12.5px;margin-top:10px;min-height:18px;color:var(--danger)}
+
+/* 弹窗 / 遮罩 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal{background:#fff;border-radius:var(--radius);padding:24px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{border:0;padding:0;margin-bottom:16px}
+
+/* 图表 */
+.chart-box{width:100%;height:400px;margin:18px 0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+
+/* 统计 / 徽标 / 开关 */
+.kpi,.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.switch{position:relative;display:inline-block;width:40px;height:22px}
+.switch input{opacity:0;width:0;height:0}
+.switch .slider{position:absolute;inset:0;background:#ccc;border-radius:22px;cursor:pointer;transition:.2s}
+.switch .slider:before{content:"";position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.slider{background:var(--primary)}
+.switch input:checked+.slider:before{transform:translateX(18px)}
+.user-info{color:var(--text-2)}
+.user-info b{color:var(--text)}
+.ztree{font-size:13.5px}
+
+/* 响应式 */
+@media(max-width:720px){
+  .nav{padding:10px 12px}.nav>span{margin-left:0;width:100%}
+  .top-bar{padding:12px 16px}
+  .container{width:94%;margin:16px auto}
+  .search-form input{width:100%}
+  .table-scroll{overflow-x:auto}
+  table{font-size:12px;display:block;overflow-x:auto;white-space:nowrap}
+  th,td{padding:8px 9px}
+  .pager a,.pager span{min-width:28px;padding:4px 8px}
+  label{min-width:70px}
+  .menu a{padding:14px 16px}
+}
