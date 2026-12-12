@@ -58,7 +58,7 @@ flowchart LR
 
 ## 一键启动
 
-双击 `启动.bat`。脚本检查 JDK、MySQL 3306 与 `course_sys` 库，调用本机 IDEA 内置 Maven 离线启动，不下载依赖；同目录 `run.sh` 用于 Linux / macOS / WSL。
+双击 `启动.bat`。脚本检查 JDK 并自动定位 Maven（PATH / MAVEN_HOME / IDEA 内置），离线启动，不下载依赖；数据库账号可在 `application.yml` 修改，也可用 `DB_USER` / `DB_PASS` 环境变量覆盖。换电脑时若 Maven 不在常见位置，设 `MAVEN_CMD` 指向 `mvn.cmd` 即可；同目录 `run.sh` 用于 Linux / macOS / WSL。
 
 ```text
 启动.bat          Windows，端口 8080
