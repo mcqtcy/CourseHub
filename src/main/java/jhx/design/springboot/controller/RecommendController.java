@@ -23,7 +23,7 @@ public class RecommendController {
     @Autowired
     private StudentService studentService;
 
-    @GetMapping("/page")
+    @GetMapping({"", "/page"})
     public String page(Model model) {
         model.addAttribute("students", studentService.findAll());
         return "recommend";

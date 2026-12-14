@@ -18,7 +18,8 @@ h3{border-left:4px solid var(--primary);padding-left:10px;font-size:17px;margin-
 .nav a{color:#e8eaed;margin-right:6px;padding:4px 8px;border-radius:5px;font-size:13.5px;transition:background .15s}
 .nav a:hover{background:rgba(255,255,255,.12);color:#fff}
 .nav>span{color:#b8bcc4;font-size:12.5px;margin-left:auto}
-.nav a[style*="float:right"]{margin-left:0}
+.nav>a[style*="float:right"]{margin-left:auto}
+.nav>span[style*="float:right"]+a[style*="float:right"]{margin-left:6px}
 
 /* 首页顶栏 */
 .top-bar{background:var(--nav-bg);padding:13px 30px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
@@ -161,7 +162,7 @@ body:has(.login-box),body:has(.register-box){
 
 /* 响应式 */
 @media(max-width:720px){
-  .nav{padding:10px 12px}.nav>span{margin-left:0;width:100%}
+  .nav{padding:10px 12px}.nav>span{font-size:12px}
   .top-bar{padding:12px 16px}
   .container{width:94%;margin:16px auto}
   .search-form input{width:100%}
