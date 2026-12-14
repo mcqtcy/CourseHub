@@ -15,7 +15,7 @@
 | 课程 / 教师 / 学生 | 分页列表、增删改查、Excel 导出 |
 | 成绩 | 录入、修改、按学生或课程查、分页 |
 | 选课 | 选课退课、课程下拉联动、选课记录维护 |
-| 课程推荐 | 按被选次数排序，推没选过的课，`@ResponseBody` 返回 JSON |
+| 课程推荐 | 用户协同过滤：评分矩阵 + 余弦相似度找相似学生，加权预测未选课程取 Top5，`@ResponseBody` 返回 JSON |
 | 统计图 | 各课程选课人数、成绩分数段分布（ECharts） |
 | 日志 | 操作日志走 AOP 切面，访问日志走 Filter，分两张表 |
 | 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
@@ -121,7 +121,7 @@ CourseHub
 | GET | `/course/export` | 导出 Excel |
 | GET | `/student/list`、`/teacher/list` | 学生、教师列表 |
 | GET | `/sc/list` | 选课列表 |
-| GET | `/recommend/api?sid={sid}` | 按热度推荐课程（JSON） |
+| GET | `/recommend/api?sid={sid}` | 协同过滤推荐课程（JSON） |
 | GET | `/chart/courseEnroll`、`/chart/scoreDistribution` | 选课人数、成绩分布 |
 | GET | `/chart/dashboard` | 数据看板（汇总上面两个接口，一屏展示） |
 | GET | `/log/operationList`、`/log/accessList` | 操作日志、访问日志 |
@@ -167,7 +167,7 @@ CourseHub
 
 ## Redis 缓存小实验（选做，零新增依赖）
 
-课程热度榜这类"读多写少、允许短暂过期"的数据适合缓存。这里没引 `spring-boot-starter-data-redis`，而是用 JDK Socket 按 RESP 协议手写了 `RedisCache`（`src/main/java/jhx/design/springboot/util/RedisCache.java`），只实现 SETEX / GET / DEL / PING，用于说明 key 设计、TTL 与缓存旁路回源；生产环境应换成 RedisTemplate / Lettuce。
+课程推荐结果这类"读多写少、允许短暂过期"的数据适合缓存。这里没引 `spring-boot-starter-data-redis`，而是用 JDK Socket 按 RESP 协议手写了 `RedisCache`（`src/main/java/jhx/design/springboot/util/RedisCache.java`），只实现 SETEX / GET / DEL / PING，用于说明 key 设计、TTL 与缓存旁路回源；生产环境应换成 RedisTemplate / Lettuce。
 
 两个演示程序在 `experiment` 包（`src/main/java/jhx/design/springboot/experiment/`），`RedisCache` 在 `util` 包。
 
