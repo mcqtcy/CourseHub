@@ -112,8 +112,12 @@ body:has(.login-box),body:has(.register-box){
 .msg{font-size:12.5px;margin-top:10px;min-height:18px;color:var(--danger)}
 
 /* 弹窗 / 遮罩 */
-.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
-.modal{background:#fff;border-radius:var(--radius);padding:24px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:50}
+.mask.show{display:block}
+.modal{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+       background:#fff;border-radius:var(--radius);padding:24px;width:calc(100% - 40px);max-width:460px;
+       box-shadow:0 20px 60px rgba(0,0,0,.3);margin:0}
+.modal.show{display:block}
 .modal h3,.modal h4{border:0;padding:0;margin:0 0 16px;color:var(--text);font-size:17px}
 .modal #tree{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:14px}
 .modal p{margin:0;text-align:right}

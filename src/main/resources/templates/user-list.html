@@ -98,8 +98,8 @@
     function openMenus(uid, username) {
         document.getElementById("uid").value = uid;
         document.getElementById("modalTitle").innerHTML = "分配权限 - " + username;
-        document.getElementById("mask").style.display = "flex";
-        document.getElementById("modal").style.display = "block";
+        document.getElementById("mask").classList.add("show");
+        document.getElementById("modal").classList.add("show");
         var xhr = new XMLHttpRequest();
         xhr.open("GET", "/user/menus?uid=" + uid, true);
         xhr.onreadystatechange = function () {
@@ -122,8 +122,8 @@
     }
 
     function closeModal() {
-        document.getElementById("mask").style.display = "none";
-        document.getElementById("modal").style.display = "none";
+        document.getElementById("mask").classList.remove("show");
+        document.getElementById("modal").classList.remove("show");
     }
 
     function saveMenus() {
