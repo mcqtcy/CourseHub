@@ -23,10 +23,10 @@ public class ChartController {
         return "chart";
     }
 
-    // 数据看板：静态页，复用下面两个接口，不新增 SQL
+    // 数据看板：Thymeleaf 模板，统一顶部导航，复用下面两个接口，不新增 SQL
     @GetMapping("/dashboard")
     public String dashboard() {
-        return "redirect:/dashboard.html";
+        return "dashboard";
     }
 
     @GetMapping("/courseEnroll")

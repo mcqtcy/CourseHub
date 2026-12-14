@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <title>课程管理系统 - 首页</title>
-    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214b)}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214e)}">
 </head>
 <body>
 <div class="top-bar">
     <h2>课程管理系统</h2>
     <div class="user-area">
         欢迎，<b th:text="${session.user.username}">user</b>
-        <span class="role-badge role-admin" th:if="${session.user.role == 1}">管理员</span>
-        <span class="role-badge role-user" th:if="${session.user.role != 1}">普通用户</span>
+        <span class="role-badge role-admin" th:if="${session.user.admin}">管理员</span>
+        <span class="role-badge role-teacher" th:if="${session.user.teacher}">教师</span>
+        <span class="role-badge role-user" th:if="${session.user.student}">学生</span>
         <a th:href="@{/logout}">退出登录</a>
     </div>
 </div>

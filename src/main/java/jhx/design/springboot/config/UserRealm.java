@@ -25,8 +25,10 @@ public class UserRealm extends AuthorizingRealm {
         Object principal = principals.getPrimaryPrincipal();
         if (principal instanceof User) {
             User user = (User) principal;
-            if (user.getRole() != null && user.getRole() == 1) {
+            if (user.isAdmin()) {
                 info.addRole("admin");
+            } else if (user.isTeacher()) {
+                info.addRole("teacher");
             } else {
                 info.addRole("student");
             }

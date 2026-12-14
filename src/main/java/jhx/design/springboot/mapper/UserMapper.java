@@ -11,6 +11,8 @@ public interface UserMapper {
 
     User findByUsername(@Param("username") String username);
 
+    User findById(@Param("id") Integer id);
+
     int insert(User user);
 
     List<User> findPageList(@Param("keyword") String keyword);

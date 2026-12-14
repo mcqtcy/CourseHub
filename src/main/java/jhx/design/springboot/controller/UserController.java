@@ -67,7 +67,7 @@ public class UserController {
         }
         User user = (User) subject.getPrincipal();
         session.setAttribute("user", user);
-        if (user.getRole() != null && user.getRole() == 1) {
+        if (user.isAdmin()) {
             session.setAttribute("menus", userService.findAllMenus());
         } else {
             List<Menu> menus = userService.findMenusByUid(user.getId());
@@ -174,7 +174,7 @@ public class UserController {
         for (User u : userService.findAll()) {
             rows.add(new String[]{
                     u.getUsername() == null ? "" : u.getUsername(),
-                    u.getRole() != null && u.getRole() == 1 ? "管理员" : "普通用户"
+                    u.getRoleName()
             });
         }
         byte[] data = ExcelUtil.export("用户信息", new String[]{"用户名", "角色"}, rows);
@@ -191,12 +191,21 @@ public class UserController {
             User u = new User();
             u.setUsername(r[0]);
             u.setPassword("123456");
-            u.setRole("管理员".equals(r[1]) || "1".equals(r[1]) ? 1 : 0);
+            u.setRole(parseRole(r[1]));
             list.add(u);
         }
         userService.batchRegister(list);
         return "redirect:/user/list";
     }
+    // Excel 导入的角色兼容多种写法
+    private int parseRole(String text) {
+        if (text == null) return User.ROLE_STUDENT;
+        String s = text.trim();
+        if ("管理员".equals(s) || "1".equals(s) || "admin".equalsIgnoreCase(s)) return User.ROLE_ADMIN;
+        if ("教师".equals(s) || "老师".equals(s) || "2".equals(s) || "teacher".equalsIgnoreCase(s)) return User.ROLE_TEACHER;
+        return User.ROLE_STUDENT;
+    }
+
     private Map<String, Object> result(int code, String msg) {
         Map<String, Object> r = new HashMap<>();
         r.put("code", code);

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>课程管理</title>
-    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214b)}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214e)}">
 </head>
 <body>
 <div class="nav">
@@ -11,8 +11,9 @@
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
     <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
         欢迎，<span th:text="${session.user.username}">user</span>
-        <span th:if="${session.user.role == 1}">（管理员）</span>
-        <span th:if="${session.user.role != 1}">（普通用户）</span>
+        <span th:if="${session.user.admin}">（管理员）</span>
+        <span th:if="${session.user.teacher}">（教师）</span>
+        <span th:if="${session.user.student}">（学生）</span>
     </span>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
@@ -25,9 +26,9 @@
         <a th:href="@{/course/list}">重置</a>
     </form>
 
-    <a th:if="${session.user.role == 1}" th:href="@{/course/toAdd}" class="btn btn-add">新增课程</a>
-    <a th:if="${session.user.role == 1}" th:href="@{/course/export}" class="btn btn-export">导出Excel</a>
-    <form th:if="${session.user.role == 1}" th:action="@{/course/import}" method="post"
+    <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/course/toAdd}" class="btn btn-add">新增课程</a>
+    <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/course/export}" class="btn btn-export">导出Excel</a>
+    <form th:if="${session.user.admin or session.user.teacher}" th:action="@{/course/import}" method="post"
           enctype="multipart/form-data" class="import-box">
         <input type="file" name="file" accept=".xlsx,.xls" required>
         <button type="submit">导入Excel</button>
@@ -39,14 +40,14 @@
             <th>课程名称</th>
             <th>学分</th>
             <th>授课教师</th>
-            <th th:if="${session.user.role == 1}">操作</th>
+            <th th:if="${session.user.admin or session.user.teacher}">操作</th>
         </tr>
         <tr th:each="c : ${page.list}">
             <td th:text="${c.cid}"></td>
             <td th:text="${c.cname}"></td>
             <td th:text="${c.credit}"></td>
             <td th:text="${c.tname}"></td>
-            <td th:if="${session.user.role == 1}">
+            <td th:if="${session.user.admin or session.user.teacher}">
                 <a th:href="@{/course/toUpdate(cid=${c.cid})}" class="btn btn-edit">修改</a>
                 <a th:href="@{/course/delete(cid=${c.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
             </td>

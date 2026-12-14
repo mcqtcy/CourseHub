@@ -66,10 +66,16 @@ public class UserServiceImpl implements UserService {
         if (!menuMapper.findMenuIdsByUid(uid).isEmpty()) {
             return;
         }
+        // 教师/学生的默认菜单：只读的教学与看板页面；用户管理、日志中心仅管理员可见
         for (Menu m : menuMapper.findAll()) {
-            if (m.getUrl() == null || !m.getUrl().startsWith("/user")) {
-                menuMapper.addUserMenu(uid, m.getId());
+            String url = m.getUrl();
+            if (url == null || url.isEmpty()) {
+                continue;
             }
+            if (url.startsWith("/user") || url.startsWith("/log")) {
+                continue;
+            }
+            menuMapper.addUserMenu(uid, m.getId());
         }
     }
     @Override

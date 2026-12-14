@@ -22,12 +22,20 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
             return true;
         }
         Subject subject = getSubject(request, response);
+        // 管理员：全部放行
         if (subject.hasRole("admin")) {
             return true;
         }
-        if (!"GET".equalsIgnoreCase(req.getMethod()) || isWrite(uri) || uri.startsWith("/user/")) {
+        // 用户管理、日志中心：仅管理员可见可用
+        if (uri.startsWith("/user/") || uri.startsWith("/log/")) {
             return false;
         }
+        boolean teacher = subject.hasRole("teacher");
+        // 写操作：只有教师可以改教学数据（学生/教师/课程/成绩），学生一律只读
+        if (!"GET".equalsIgnoreCase(req.getMethod()) || isWrite(uri)) {
+            return teacher && isTeachingWrite(uri);
+        }
+        // 读操作：按该用户被分配的菜单放行
         HttpSession session = req.getSession(false);
         if (session != null) {
             Object value = session.getAttribute("menus");
@@ -43,6 +51,12 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
             }
         }
         return false;
+    }
+
+    // 教师可写的教学数据路径（不含用户管理、日志）
+    private boolean isTeachingWrite(String uri) {
+        return uri.startsWith("/student/") || uri.startsWith("/teacher/")
+                || uri.startsWith("/course/") || uri.startsWith("/sc/");
     }
 
     @Override

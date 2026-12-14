@@ -3,9 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>热门课程推荐</title>
-    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214b)}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214e)}">
 </head>
 <body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#e8eaed;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.username}">user</span>
+    </span>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
 <div class="card">
     <h2>热门课程推荐</h2>
     <p class="tip">原理：统计每门课程被选课的次数，排除该学生已经选过的课程，把选课人数最多的课程推荐给他。</p>
@@ -44,5 +53,6 @@
         xhr.send();
     }
 </script>
+</div>
 </body>
 </html>
