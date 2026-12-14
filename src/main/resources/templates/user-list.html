@@ -42,7 +42,8 @@
             <td th:text="${u.username}"></td>
             <td>
                 <input type="checkbox" th:checked="${u.role == 1}" th:data-uid="${u.id}"
-                       onchange="changeRole(this.dataset.uid, this.checked ? 1 : 0)">
+                       th:data-name="${u.username}"
+                       onchange="confirmRole(this)">
                 <span th:text="${u.role == 1} ? '管理员' : '普通用户'"></span>
             </td>
             <td class="op" th:if="${session.user.role == 1}">
@@ -51,12 +52,22 @@
             </td>
         </tr>
     </table>
-    <div class="page">
-        <a th:if="${page.hasPreviousPage}"
-           th:href="@{/user/list(pageNum=${page.prePage},pageSize=${page.pageSize},keyword=${keyword})}">上一页</a>
-        <span>第 <span th:text="${page.pageNum}"></span> / <span th:text="${page.pages}"></span> 页</span>
-        <a th:if="${page.hasNextPage}"
-           th:href="@{/user/list(pageNum=${page.nextPage},pageSize=${page.pageSize},keyword=${keyword})}">下一页</a>
+    <div class="pager">
+        <span>共 <b th:text="${page.total}"></b> 条，第 <b th:text="${page.pageNum}"></b>/<b th:text="${page.pages}"></b> 页</span>
+        <a th:href="@{/user/list(pageNum=1,pageSize=${page.pageSize},keyword=${keyword})}"
+           th:if="${page.hasPreviousPage}">首页</a>
+        <a th:href="@{/user/list(pageNum=${page.prePage},pageSize=${page.pageSize},keyword=${keyword})}"
+           th:if="${page.hasPreviousPage}">上一页</a>
+        <span class="pager-gap" th:if="${@pagerUtil.needLeftGap(page)}">…</span>
+        <a th:each="n : ${@pagerUtil.window(page)}"
+           th:href="@{/user/list(pageNum=${n},pageSize=${page.pageSize},keyword=${keyword})}"
+           th:text="${n}"
+           th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+        <span class="pager-gap" th:if="${@pagerUtil.needRightGap(page)}">…</span>
+        <a th:href="@{/user/list(pageNum=${page.nextPage},pageSize=${page.pageSize},keyword=${keyword})}"
+           th:if="${page.hasNextPage}">下一页</a>
+        <a th:href="@{/user/list(pageNum=${page.pages},pageSize=${page.pageSize},keyword=${keyword})}"
+           th:if="${page.hasNextPage}">末页</a>
     </div>
 </div>
 <div class="mask" id="mask"></div>
@@ -87,7 +98,7 @@
     function openMenus(uid, username) {
         document.getElementById("uid").value = uid;
         document.getElementById("modalTitle").innerHTML = "分配权限 - " + username;
-        document.getElementById("mask").style.display = "block";
+        document.getElementById("mask").style.display = "flex";
         document.getElementById("modal").style.display = "block";
         var xhr = new XMLHttpRequest();
         xhr.open("GET", "/user/menus?uid=" + uid, true);
@@ -132,6 +143,16 @@
             }
         };
         xhr.send("uid=" + uid + "&mids=" + ids.join(","));
+    }
+
+    function confirmRole(box) {
+        var role = box.checked ? 1 : 0;
+        var label = role == 1 ? '管理员' : '普通用户';
+        if (!confirm('确定把用户「' + box.dataset.name + '」改为' + label + '？')) {
+            box.checked = !box.checked;      // 取消时还原勾选状态
+            return;
+        }
+        changeRole(box.dataset.uid, role);
     }
 
     function changeRole(id, role) {

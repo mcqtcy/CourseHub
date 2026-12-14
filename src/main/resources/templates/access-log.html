@@ -56,10 +56,12 @@
         <a th:href="@{/log/accessList(pageNum=${page.prePage}, keyword=${keyword})}"
            th:if="${page.hasPreviousPage}">上一页</a>
 
-        <a th:each="n : ${#numbers.sequence(1, page.pages)}"
+        <span class="pager-gap" th:if="${@pagerUtil.needLeftGap(page)}">…</span>
+        <a th:each="n : ${@pagerUtil.window(page)}"
            th:href="@{/log/accessList(pageNum=${n}, keyword=${keyword})}"
            th:text="${n}"
            th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+        <span class="pager-gap" th:if="${@pagerUtil.needRightGap(page)}">…</span>
 
         <a th:href="@{/log/accessList(pageNum=${page.nextPage}, keyword=${keyword})}"
            th:if="${page.hasNextPage}">下一页</a>

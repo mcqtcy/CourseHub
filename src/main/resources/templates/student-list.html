@@ -61,10 +61,12 @@
         <a th:href="@{/student/list(pageNum=${page.prePage}, sName=${sName}, sMajor=${sMajor})}"
            th:if="${page.hasPreviousPage}">上一页</a>
 
-        <a th:each="n : ${#numbers.sequence(1, page.pages)}"
+        <span class="pager-gap" th:if="${@pagerUtil.needLeftGap(page)}">…</span>
+        <a th:each="n : ${@pagerUtil.window(page)}"
            th:href="@{/student/list(pageNum=${n}, sName=${sName}, sMajor=${sMajor})}"
            th:text="${n}"
            th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+        <span class="pager-gap" th:if="${@pagerUtil.needRightGap(page)}">…</span>
 
         <a th:href="@{/student/list(pageNum=${page.nextPage}, sName=${sName}, sMajor=${sMajor})}"
            th:if="${page.hasNextPage}">下一页</a>

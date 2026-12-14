@@ -63,10 +63,12 @@
         <span>共 <b th:text="${page.total}"></b> 条，第 <b th:text="${page.pageNum}"></b>/<b th:text="${page.pages}"></b> 页</span>
         <a th:href="@{/sc/list(pageNum=1, sName=${sName}, cname=${cname})}" th:if="${page.hasPreviousPage}">首页</a>
         <a th:href="@{/sc/list(pageNum=${page.prePage}, sName=${sName}, cname=${cname})}" th:if="${page.hasPreviousPage}">上一页</a>
-        <a th:each="n : ${#numbers.sequence(1, page.pages)}"
+        <span class="pager-gap" th:if="${@pagerUtil.needLeftGap(page)}">…</span>
+        <a th:each="n : ${@pagerUtil.window(page)}"
            th:href="@{/sc/list(pageNum=${n}, sName=${sName}, cname=${cname})}"
            th:text="${n}"
            th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
+        <span class="pager-gap" th:if="${@pagerUtil.needRightGap(page)}">…</span>
         <a th:href="@{/sc/list(pageNum=${page.nextPage}, sName=${sName}, cname=${cname})}" th:if="${page.hasNextPage}">下一页</a>
         <a th:href="@{/sc/list(pageNum=${page.pages}, sName=${sName}, cname=${cname})}" th:if="${page.hasNextPage}">末页</a>
     </div>
