@@ -11,6 +11,8 @@ public class User {
     private String password;
     private Integer role;
     private String salt;
+    // 关联的业务身份：学生账号=sid，教师账号=tid，管理员/其他为 null
+    private Integer refId;
 
     public User() {}
 
@@ -24,6 +26,8 @@ public class User {
     public void setRole(Integer role) { this.role = role; }
     public String getSalt() { return salt; }
     public void setSalt(String salt) { this.salt = salt; }
+    public Integer getRefId() { return refId; }
+    public void setRefId(Integer refId) { this.refId = refId; }
 
     public boolean isAdmin() { return role != null && role == ROLE_ADMIN; }
     public boolean isTeacher() { return role != null && role == ROLE_TEACHER; }

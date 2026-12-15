@@ -6,6 +6,8 @@ public class Course {
     private Double credit;
     private Integer tid;
     private String tname;
+    // 学生选课视图用：该课程的成绩（未出成绩为 null）
+    private Double score;
 
     public Course() {}
 
@@ -19,4 +21,6 @@ public class Course {
     public void setTid(Integer tid) { this.tid = tid; }
     public String getTname() { return tname; }
     public void setTname(String tname) { this.tname = tname; }
+    public Double getScore() { return score; }
+    public void setScore(Double score) { this.score = score; }
 }

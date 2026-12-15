@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>我的选课</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214g)}">
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.username}">user</span>
+        <span th:if="${session.user.admin}">（管理员）</span>
+        <span th:if="${session.user.teacher}">（教师）</span>
+        <span th:if="${session.user.student}">（学生）</span>
+    </span>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>我的选课</h3>
+    <p class="note" th:if="${!bound}">当前账号未绑定学生信息，请联系管理员。</p>
+
+    <div th:if="${bound}">
+        <h4>已选课程（<span th:text="${selected.size()}">0</span> 门）</h4>
+        <table>
+            <tr>
+                <th>课程编号</th><th>课程名称</th><th>学分</th><th>授课教师</th><th>成绩</th><th>操作</th>
+            </tr>
+            <tr th:each="c : ${selected}">
+                <td th:text="${c.cid}"></td>
+                <td th:text="${c.cname}"></td>
+                <td th:text="${c.credit}"></td>
+                <td th:text="${c.tname}"></td>
+                <td th:text="${c.score != null} ? ${c.score} : '未出成绩'"></td>
+                <td>
+                    <button type="button" class="btn btn-del" th:if="${c.score == null}"
+                            th:attr="data-cid=${c.cid}" onclick="dropCourse(this)">退课</button>
+                    <span th:if="${c.score != null}" style="color:#999">已出成绩不可退</span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(selected)}">
+                <td colspan="6" style="text-align:center;color:#999">还没有选课，从下方选课</td>
+            </tr>
+        </table>
+
+        <h4 style="margin-top:24px">可选课程（<span th:text="${available.size()}">0</span> 门）</h4>
+        <table>
+            <tr>
+                <th>课程编号</th><th>课程名称</th><th>学分</th><th>授课教师</th><th>操作</th>
+            </tr>
+            <tr th:each="c : ${available}">
+                <td th:text="${c.cid}"></td>
+                <td th:text="${c.cname}"></td>
+                <td th:text="${c.credit}"></td>
+                <td th:text="${c.tname}"></td>
+                <td><button type="button" class="btn btn-add" th:attr="data-cid=${c.cid}" onclick="enrollCourse(this)">选课</button></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(available)}">
+                <td colspan="5" style="text-align:center;color:#999">没有更多可选课程</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<script>
+function enrollCourse(btn) {
+    var cid = btn.getAttribute("data-cid");
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/sc/enroll?cid=" + cid, true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var res = JSON.parse(xhr.responseText);
+            alert(res.msg);
+            if (res.code === 200) location.reload();
+        }
+    };
+    xhr.send();
+}
+function dropCourse(btn) {
+    var cid = btn.getAttribute("data-cid");
+    if (!confirm("确认退选这门课程？")) return;
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/sc/drop?cid=" + cid, true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var res = JSON.parse(xhr.responseText);
+            alert(res.msg);
+            if (res.code === 200) location.reload();
+        }
+    };
+    xhr.send();
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,14 @@ import java.util.Map;
 public interface ScoreService {
     List<Score> findAll();
     List<Course> findUnselectedCourses(Integer sid);
+    List<Course> findSelectedCourses(Integer sid);
+    List<Course> findCoursesByTeacher(Integer tid);
+    List<Integer> findStudentIdsByTeacher(Integer tid);
+    // 学生自助选课/退课：sid 由服务端从会话取得，重复选课/无成绩校验
+    boolean enroll(Integer sid, Integer cid);
+    boolean drop(Integer sid, Integer cid);
+    // 个人成绩单：成绩明细 + 加权均分 + GPA + 年级排名
+    Map<String, Object> myReport(Integer sid);
     PageInfo<Score> findPage(int pageNum, int pageSize, String sName, String cname);
     Score findBySidAndCid(Integer sid, Integer cid);
     boolean add(Score sc);

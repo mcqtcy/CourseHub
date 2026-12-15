@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>我的成绩单</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214g)}">
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.username}">user</span>
+        <span th:if="${session.user.admin}">（管理员）</span>
+        <span th:if="${session.user.teacher}">（教师）</span>
+        <span th:if="${session.user.student}">（学生）</span>
+    </span>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>我的成绩单</h3>
+    <p class="note" th:if="${!bound}">当前账号未绑定学生信息，请联系管理员。</p>
+
+    <div th:if="${bound}">
+        <div class="stat-row">
+            <div class="stat-card"><div class="stat-label">加权均分</div><div class="stat-value" th:text="${report.avg}">0</div></div>
+            <div class="stat-card"><div class="stat-label">平均绩点 GPA</div><div class="stat-value" th:text="${report.gpa}">0</div></div>
+            <div class="stat-card"><div class="stat-label">已修学分</div><div class="stat-value" th:text="${report.creditSum}">0</div></div>
+            <div class="stat-card"><div class="stat-label">年级排名</div><div class="stat-value"><span th:text="${report.rank}">0</span><small th:text="'/ ' + ${report.totalStudents}">/ 0</small></div></div>
+        </div>
+        <table>
+            <tr>
+                <th>课程编号</th><th>课程名称</th><th>成绩</th><th>等级</th>
+            </tr>
+            <tr th:each="sc : ${report.courses}">
+                <td th:text="${sc.cid}"></td>
+                <td th:text="${sc.cname}"></td>
+                <td th:text="${sc.score}"></td>
+                <td th:text="${sc.score >= 90} ? '优秀' : (${sc.score >= 80} ? '良好' : (${sc.score >= 70} ? '中等' : (${sc.score >= 60} ? '及格' : '不及格')))"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(report.courses)}">
+                <td colspan="4" style="text-align:center;color:#999">暂无已出成绩的课程</td>
+            </tr>
+        </table>
+        <p class="note">GPA 换算：90分以上4.0，80分以上3.0，70分以上2.0，60分以上1.0，按学分加权；排名按加权均分计算。</p>
+    </div>
+</div>
+</body>
+</html>

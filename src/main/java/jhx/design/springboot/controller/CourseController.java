@@ -1,8 +1,10 @@
 package jhx.design.springboot.controller;
 
 import com.github.pagehelper.PageInfo;
+import jakarta.servlet.http.HttpSession;
 import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Teacher;
+import jhx.design.springboot.entity.User;
 import jhx.design.springboot.service.CourseService;
 import jhx.design.springboot.service.TeacherService;
 import jhx.design.springboot.util.ExcelUtil;
@@ -29,8 +31,28 @@ public class CourseController {
                        @RequestParam(defaultValue = "5") int pageSize,
                        @RequestParam(defaultValue = "") String cname,
                        @RequestParam(defaultValue = "") String tname,
-                       Model model) {
-        PageInfo<Course> page = courseService.findPage(pageNum, pageSize, cname, tname);
+                       HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        PageInfo<Course> page;
+        // 教师数据隔离：课程列表只保留自己所教课程（先过滤后分页，保证页数正确）
+        if (user != null && user.isTeacher() && user.getRefId() != null) {
+            List<Course> mine = new ArrayList<>();
+            for (Course c : courseService.findAll()) {
+                if (!user.getRefId().equals(c.getTid())) continue;
+                if (cname != null && !cname.isEmpty() && (c.getCname() == null || !c.getCname().contains(cname))) continue;
+                if (tname != null && !tname.isEmpty() && (c.getTname() == null || !c.getTname().contains(tname))) continue;
+                mine.add(c);
+            }
+            int from = (pageNum - 1) * pageSize;
+            int to = Math.min(from + pageSize, mine.size());
+            page = new PageInfo<>(from <= to ? mine.subList(from, to) : new ArrayList<>());
+            page.setTotal(mine.size());
+            page.setPageNum(pageNum);
+            page.setPageSize(pageSize);
+            page.setPages((mine.size() + pageSize - 1) / pageSize);
+        } else {
+            page = courseService.findPage(pageNum, pageSize, cname, tname);
+        }
         model.addAttribute("page", page);
         model.addAttribute("cname", cname);
         model.addAttribute("tname", tname);

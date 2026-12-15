@@ -147,6 +147,11 @@ body:has(.login-box),body:has(.register-box){
 .rank{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-size:11px}
 .rank.top{background:var(--primary);color:#fff}
 .note{color:var(--muted);font-size:12px;margin-top:10px}
+.stat-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.stat-row .stat-card{flex:1;min-width:150px;text-align:center}
+.stat-label{color:var(--muted);font-size:12px;margin-bottom:6px}
+.stat-value{font-size:26px;color:var(--primary);font-weight:600;line-height:1.2}
+.stat-value small{font-size:13px;color:var(--muted);font-weight:400}
 
 /* 统计 / 徽标 / 开关 */
 .stat-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}

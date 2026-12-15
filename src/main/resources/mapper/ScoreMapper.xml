@@ -32,10 +32,33 @@
         order by sc.sid, sc.cid
     </select>
     <select id="findUnselectedCourses" resultType="jhx.design.springboot.entity.Course">
-        select cid, cname, credit, tid
-        from t_course
-        where cid not in (select cid from t_sc where sid = #{sid})
-        order by cid
+        select c.cid, c.cname, c.credit, c.tid, t.t_name as tname
+        from t_course c
+        left join t_teacher t on c.tid = t.tid
+        where c.cid not in (select cid from t_sc where sid = #{sid})
+        order by c.cid
+    </select>
+    <select id="findSelectedCourses" resultType="jhx.design.springboot.entity.Course">
+        select c.cid, c.cname, c.credit, c.tid, t.t_name as tname, sc.score
+        from t_sc sc
+        join t_course c on sc.cid = c.cid
+        left join t_teacher t on c.tid = t.tid
+        where sc.sid = #{sid}
+        order by c.cid
+    </select>
+    <select id="findCoursesByTeacher" resultType="jhx.design.springboot.entity.Course">
+        select c.cid, c.cname, c.credit, c.tid, t.t_name as tname
+        from t_course c
+        left join t_teacher t on c.tid = t.tid
+        where c.tid = #{tid}
+        order by c.cid
+    </select>
+    <select id="findStudentIdsByTeacher" resultType="java.lang.Integer">
+        select distinct sc.sid
+        from t_sc sc
+        join t_course c on sc.cid = c.cid
+        where c.tid = #{tid}
+        order by sc.sid
     </select>
     <select id="findBySidAndCid" resultMap="SCMap">
         select sc.*, s.s_name, c.cname

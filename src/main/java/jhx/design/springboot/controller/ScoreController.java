@@ -1,9 +1,11 @@
 package jhx.design.springboot.controller;
 
 import com.github.pagehelper.PageInfo;
+import jakarta.servlet.http.HttpSession;
 import jhx.design.springboot.entity.Score;
 import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Student;
+import jhx.design.springboot.entity.User;
 import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.service.CourseService;
 import jhx.design.springboot.service.StudentService;
@@ -37,12 +39,85 @@ public class ScoreController {
                        @RequestParam(defaultValue = "5") int pageSize,
                        @RequestParam(defaultValue = "") String sName,
                        @RequestParam(defaultValue = "") String cname,
-                       Model model) {
-        PageInfo<Score> page = scoreService.findPage(pageNum, pageSize, sName, cname);
+                       HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        PageInfo<Score> page;
+        // 教师数据隔离：只看自己所教课程的成绩
+        if (user != null && user.isTeacher() && user.getRefId() != null) {
+            List<Course> myCourses = scoreService.findCoursesByTeacher(user.getRefId());
+            List<Integer> cids = new ArrayList<>();
+            for (Course c : myCourses) cids.add(c.getCid());
+            List<Score> all = new ArrayList<>();
+            for (Score sc : scoreService.findAll()) {
+                if (cids.contains(sc.getCid())
+                        && (sName == null || sName.isEmpty() || (sc.getsName() != null && sc.getsName().contains(sName)))
+                        && (cname == null || cname.isEmpty() || (sc.getCname() != null && sc.getCname().contains(cname)))) {
+                    all.add(sc);
+                }
+            }
+            // 手工分页（教师视图数据已收窄）
+            int from = (pageNum - 1) * pageSize;
+            int to = Math.min(from + pageSize, all.size());
+            page = new PageInfo<>(from <= to ? all.subList(from, to) : new ArrayList<>());
+            page.setTotal(all.size());
+            page.setPageNum(pageNum);
+            page.setPageSize(pageSize);
+            page.setPages((all.size() + pageSize - 1) / pageSize);
+        } else {
+            page = scoreService.findPage(pageNum, pageSize, sName, cname);
+        }
         model.addAttribute("page", page);
         model.addAttribute("sName", sName);
         model.addAttribute("cname", cname);
         return "sc-list";
+    }
+
+    // ===== 学生自助：选课 / 退课 / 我的成绩单 =====
+    @GetMapping("/myCourses")
+    public String myCourses(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        Integer sid = user != null && user.isStudent() ? user.getRefId() : null;
+        model.addAttribute("selected", sid == null ? new ArrayList<Course>() : scoreService.findSelectedCourses(sid));
+        model.addAttribute("available", sid == null ? new ArrayList<Course>() : scoreService.findUnselectedCourses(sid));
+        model.addAttribute("bound", sid != null);
+        return "sc-my-courses";
+    }
+
+    @PostMapping("/enroll")
+    @ResponseBody
+    public Map<String, Object> enroll(@RequestParam Integer cid, HttpSession session) {
+        User user = (User) session.getAttribute("user");
+        if (user == null || !user.isStudent() || user.getRefId() == null) {
+            return result(403, "当前账号未绑定学生信息，无法选课");
+        }
+        boolean ok = scoreService.enroll(user.getRefId(), cid);
+        if (!ok) return result(500, "选课失败：课程不存在或已选过该课程");
+        return result(200, "选课成功");
+    }
+
+    @PostMapping("/drop")
+    @ResponseBody
+    public Map<String, Object> drop(@RequestParam Integer cid, HttpSession session) {
+        User user = (User) session.getAttribute("user");
+        if (user == null || !user.isStudent() || user.getRefId() == null) {
+            return result(403, "当前账号未绑定学生信息，无法退课");
+        }
+        boolean ok = scoreService.drop(user.getRefId(), cid);
+        if (!ok) return result(500, "退课失败：未选该课程或已有成绩不可退");
+        return result(200, "退课成功");
+    }
+
+    @GetMapping("/report")
+    public String report(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        Integer sid = user != null && user.isStudent() ? user.getRefId() : null;
+        if (sid == null) {
+            model.addAttribute("bound", false);
+            return "sc-report";
+        }
+        model.addAttribute("bound", true);
+        model.addAttribute("report", scoreService.myReport(sid));
+        return "sc-report";
     }
 
     @GetMapping("/toAdd")

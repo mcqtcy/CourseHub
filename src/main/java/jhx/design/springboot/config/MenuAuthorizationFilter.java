@@ -31,6 +31,11 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
             return false;
         }
         boolean teacher = subject.hasRole("teacher");
+        boolean student = subject.hasRole("student");
+        // 学生自助接口：本人选课/退课/我的课程/成绩单（sid 由服务端从会话取，不信任前端）
+        if (student && isSelfService(uri)) {
+            return true;
+        }
         // 写操作：只有教师可以改教学数据（学生/教师/课程/成绩），学生一律只读
         if (!"GET".equalsIgnoreCase(req.getMethod()) || isWrite(uri)) {
             return teacher && isTeachingWrite(uri);
@@ -57,6 +62,12 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
     private boolean isTeachingWrite(String uri) {
         return uri.startsWith("/student/") || uri.startsWith("/teacher/")
                 || uri.startsWith("/course/") || uri.startsWith("/sc/");
+    }
+
+    // 学生自助服务路径：只允许这几个精确接口，sid 一律由服务端从会话解析
+    private boolean isSelfService(String uri) {
+        return "/sc/enroll".equals(uri) || "/sc/drop".equals(uri)
+                || "/sc/myCourses".equals(uri) || "/sc/report".equals(uri);
     }
 
     @Override

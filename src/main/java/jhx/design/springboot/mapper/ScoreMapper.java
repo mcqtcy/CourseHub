@@ -11,6 +11,9 @@ public interface ScoreMapper {
     List<Score> findAll();
     List<Score> findPageList(@Param("sName") String sName, @Param("cname") String cname);
     List<Course> findUnselectedCourses(@Param("sid") Integer sid);
+    List<Course> findSelectedCourses(@Param("sid") Integer sid);
+    List<Course> findCoursesByTeacher(@Param("tid") Integer tid);
+    List<Integer> findStudentIdsByTeacher(@Param("tid") Integer tid);
     Score findBySidAndCid(Integer sid, Integer cid);
     int add(Score sc);
     int batchAdd(List<Score> list);

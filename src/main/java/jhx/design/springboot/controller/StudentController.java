@@ -1,6 +1,9 @@
 package jhx.design.springboot.controller;
 
+import jakarta.servlet.http.HttpSession;
 import jhx.design.springboot.entity.Student;
+import jhx.design.springboot.entity.User;
+import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.service.StudentService;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,14 +24,37 @@ import java.util.List;
 public class StudentController {
     @Autowired
     private StudentService studentService;
+    @Autowired
+    private ScoreService scoreService;
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
                        @RequestParam(defaultValue = "5") int pageSize,
                        @RequestParam(defaultValue = "") String sName,
                        @RequestParam(defaultValue = "") String sMajor,
-                       Model model) {
-        PageInfo<Student> page = studentService.findPage(pageNum, pageSize, sName, sMajor);
+                       HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        PageInfo<Student> page;
+        // 教师数据隔离：只看选了自己课程的学生（先过滤后分页）
+        if (user != null && user.isTeacher() && user.getRefId() != null) {
+            List<Integer> allowed = scoreService.findStudentIdsByTeacher(user.getRefId());
+            List<Student> mine = new ArrayList<>();
+            for (Student st : studentService.findAll()) {
+                if (!allowed.contains(st.getSid())) continue;
+                if (sName != null && !sName.isEmpty() && (st.getsName() == null || !st.getsName().contains(sName))) continue;
+                if (sMajor != null && !sMajor.isEmpty() && (st.getsMajor() == null || !st.getsMajor().contains(sMajor))) continue;
+                mine.add(st);
+            }
+            int from = (pageNum - 1) * pageSize;
+            int to = Math.min(from + pageSize, mine.size());
+            page = new PageInfo<>(from <= to ? mine.subList(from, to) : new ArrayList<>());
+            page.setTotal(mine.size());
+            page.setPageNum(pageNum);
+            page.setPageSize(pageSize);
+            page.setPages((mine.size() + pageSize - 1) / pageSize);
+        } else {
+            page = studentService.findPage(pageNum, pageSize, sName, sMajor);
+        }
         model.addAttribute("page", page);
         model.addAttribute("sName", sName);
         model.addAttribute("sMajor", sMajor);

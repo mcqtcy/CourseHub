@@ -5,23 +5,110 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Score;
+import jhx.design.springboot.mapper.CourseMapper;
 import jhx.design.springboot.mapper.ScoreMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class ScoreServiceImpl implements ScoreService {
     @Autowired
     private ScoreMapper scoreMapper;
+    @Autowired
+    private CourseMapper courseMapper;
     @Override
     public List<Score> findAll() { return scoreMapper.findAll(); }
     @Override
     public List<Course> findUnselectedCourses(Integer sid) {
         return scoreMapper.findUnselectedCourses(sid);
+    }
+    @Override
+    public List<Course> findSelectedCourses(Integer sid) {
+        return scoreMapper.findSelectedCourses(sid);
+    }
+    @Override
+    public List<Course> findCoursesByTeacher(Integer tid) {
+        return scoreMapper.findCoursesByTeacher(tid);
+    }
+    @Override
+    public List<Integer> findStudentIdsByTeacher(Integer tid) {
+        return scoreMapper.findStudentIdsByTeacher(tid);
+    }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean enroll(Integer sid, Integer cid) {
+        if (sid == null || cid == null) return false;
+        if (courseMapper.findById(cid) == null) return false;            // 课程不存在
+        if (scoreMapper.findBySidAndCid(sid, cid) != null) return false; // 已选，防重复
+        Score sc = new Score();
+        sc.setSid(sid);
+        sc.setCid(cid);
+        return scoreMapper.add(sc) > 0;
+    }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean drop(Integer sid, Integer cid) {
+        if (sid == null || cid == null) return false;
+        Score sc = scoreMapper.findBySidAndCid(sid, cid);
+        if (sc == null) return false;                    // 没选这门课
+        if (sc.getScore() != null) return false;         // 已有成绩，不允许退（防止抹掉成绩）
+        return scoreMapper.delete(sid, cid) > 0;
+    }
+    @Override
+    public Map<String, Object> myReport(Integer sid) {
+        Map<String, Object> report = new HashMap<>();
+        List<Score> mine = new ArrayList<>();
+        for (Score sc : scoreMapper.findAll()) {
+            if (sc.getSid() != null && sc.getSid().equals(sid) && sc.getScore() != null) {
+                mine.add(sc);
+            }
+        }
+        // 加权 GPA：90+ =4.0, 80+=3.0, 70+=2.0, 60+=1.0, 其余 0
+        double creditSum = 0, gpaSum = 0, scoreSum = 0;
+        for (Score sc : mine) {
+            Course c = courseMapper.findById(sc.getCid());
+            double credit = (c != null && c.getCredit() != null) ? c.getCredit() : 0;
+            double g = sc.getScore() >= 90 ? 4.0 : sc.getScore() >= 80 ? 3.0
+                     : sc.getScore() >= 70 ? 2.0 : sc.getScore() >= 60 ? 1.0 : 0;
+            creditSum += credit;
+            gpaSum += g * credit;
+            scoreSum += sc.getScore() * credit;
+        }
+        double gpa = creditSum > 0 ? gpaSum / creditSum : 0;
+        double avg = creditSum > 0 ? scoreSum / creditSum : 0;
+        report.put("courses", mine);
+        report.put("gpa", Math.round(gpa * 100) / 100.0);
+        report.put("avg", Math.round(avg * 100) / 100.0);
+        report.put("creditSum", creditSum);
+        report.put("courseCount", mine.size());
+
+        // 年级排名：按每人的加权均分排序，取当前学生名次
+        Map<Integer, Double> avgBySid = new HashMap<>();
+        Map<Integer, Double> creditBySid = new HashMap<>();
+        for (Score sc : scoreMapper.findAll()) {
+            if (sc.getSid() == null || sc.getScore() == null) continue;
+            Course c = courseMapper.findById(sc.getCid());
+            double credit = (c != null && c.getCredit() != null) ? c.getCredit() : 0;
+            creditBySid.merge(sc.getSid(), credit, Double::sum);
+            avgBySid.merge(sc.getSid(), sc.getScore() * credit, Double::sum);
+        }
+        List<Map.Entry<Integer, Double>> ranking = new ArrayList<>();
+        for (Map.Entry<Integer, Double> e : avgBySid.entrySet()) {
+            double cr = creditBySid.getOrDefault(e.getKey(), 0.0);
+            ranking.add(new AbstractMap.SimpleEntry<>(e.getKey(), cr > 0 ? e.getValue() / cr : 0));
+        }
+        ranking.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        int rank = 0;
+        for (Map.Entry<Integer, Double> e : ranking) {
+            rank++;
+            if (e.getKey().equals(sid)) break;
+        }
+        report.put("rank", rank);
+        report.put("totalStudents", ranking.size());
+        return report;
     }
     @Override
     public PageInfo<Score> findPage(int pageNum, int pageSize, String sName, String cname) {
