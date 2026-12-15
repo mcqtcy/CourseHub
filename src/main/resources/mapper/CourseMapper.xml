@@ -8,6 +8,9 @@
         <result column="credit" property="credit"/>
         <result column="tid" property="tid"/>
         <result column="tname" property="tname"/>
+        <result column="day_of_week" property="dayOfWeek"/>
+        <result column="start_section" property="startSection"/>
+        <result column="end_section" property="endSection"/>
     </resultMap>
 
     <select id="findAll" resultMap="CourseMap">

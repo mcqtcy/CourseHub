@@ -41,8 +41,15 @@ public class ScoreServiceImpl implements ScoreService {
     @Transactional(rollbackFor = Exception.class)
     public boolean enroll(Integer sid, Integer cid) {
         if (sid == null || cid == null) return false;
-        if (courseMapper.findById(cid) == null) return false;            // 课程不存在
+        Course target = courseMapper.findById(cid);
+        if (target == null) return false;                                // 课程不存在
         if (scoreMapper.findBySidAndCid(sid, cid) != null) return false; // 已选，防重复
+        // 选课时间冲突检测：与该生已选课程比对星期与节次
+        for (Course selected : scoreMapper.findSelectedCourses(sid)) {
+            if (target.hasTimeConflict(selected)) {
+                throw new IllegalArgumentException("选课时间冲突：与已选课程《" + selected.getCname() + "》上课时间重叠");
+            }
+        }
         Score sc = new Score();
         sc.setSid(sid);
         sc.setCid(cid);

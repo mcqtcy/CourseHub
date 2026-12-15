@@ -1,8 +1,10 @@
 package jhx.design.springboot.controller;
 
 import jhx.design.springboot.service.LogService;
+import jhx.design.springboot.service.UserService;
 import jhx.design.springboot.entity.Log;
 import jhx.design.springboot.entity.AccessLog;
+import jhx.design.springboot.entity.User;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
@@ -24,14 +26,43 @@ public class LogController {
 
     @Autowired
     private LogService logService;
+    @Autowired
+    private UserService userService;
 
     @GetMapping("/operationList")
     public String operationList(@RequestParam(defaultValue = "1") int pageNum,
                                 @RequestParam(defaultValue = "8") int pageSize,
                                 @RequestParam(defaultValue = "") String keyword,
+                                @RequestParam(defaultValue = "") String role,
                                 Model model) {
-        model.addAttribute("page", logService.findLogPage(pageNum, pageSize, keyword));
+        if (role == null || role.isEmpty()) {
+            model.addAttribute("page", logService.findLogPage(pageNum, pageSize, keyword));
+        } else {
+            int targetRole = "admin".equalsIgnoreCase(role) ? 1 : ("teacher".equalsIgnoreCase(role) ? 2 : 0);
+            java.util.Map<String, Integer> roleMap = new java.util.HashMap<>();
+            for (User u : userService.findAll()) {
+                if (u.getUsername() != null) {
+                    roleMap.put(u.getUsername(), u.getRole() == null ? 0 : u.getRole());
+                }
+            }
+            List<Log> filtered = new ArrayList<>();
+            for (Log log : logService.findAllLogs()) {
+                if (keyword != null && !keyword.isEmpty()) {
+                    String k = keyword.toLowerCase();
+                    boolean hit = (log.getUsername() != null && log.getUsername().toLowerCase().contains(k))
+                            || (log.getOperation() != null && log.getOperation().toLowerCase().contains(k));
+                    if (!hit) continue;
+                }
+                int r = roleMap.getOrDefault(log.getUsername(), 0);
+                if (r == targetRole) {
+                    filtered.add(log);
+                }
+            }
+            com.github.pagehelper.PageInfo<Log> page = new com.github.pagehelper.PageInfo<>(filtered);
+            model.addAttribute("page", page);
+        }
         model.addAttribute("keyword", keyword);
+        model.addAttribute("role", role);
         return "log-list";
     }
 

@@ -90,9 +90,13 @@ public class ScoreController {
         if (user == null || !user.isStudent() || user.getRefId() == null) {
             return result(403, "当前账号未绑定学生信息，无法选课");
         }
-        boolean ok = scoreService.enroll(user.getRefId(), cid);
-        if (!ok) return result(500, "选课失败：课程不存在或已选过该课程");
-        return result(200, "选课成功");
+        try {
+            boolean ok = scoreService.enroll(user.getRefId(), cid);
+            if (!ok) return result(500, "选课失败：课程不存在或已选过该课程");
+            return result(200, "选课成功");
+        } catch (IllegalArgumentException e) {
+            return result(409, e.getMessage());
+        }
     }
 
     @PostMapping("/drop")
@@ -163,9 +167,18 @@ public class ScoreController {
     }
 
     @GetMapping("/export")
-    public void export(HttpServletResponse response) throws Exception {
+    public void export(HttpSession session, HttpServletResponse response) throws Exception {
+        User user = (User) session.getAttribute("user");
+        List<Integer> allowedCids = null;
+        if (user != null && user.isTeacher() && user.getRefId() != null) {
+            allowedCids = scoreService.findCoursesByTeacher(user.getRefId())
+                    .stream().map(Course::getCid).collect(Collectors.toList());
+        }
         List<String[]> rows = new ArrayList<>();
         for (Score sc : scoreService.findAll()) {
+            if (allowedCids != null && !allowedCids.contains(sc.getCid())) {
+                continue;
+            }
             rows.add(new String[]{
                     sc.getSid() == null ? "" : String.valueOf(sc.getSid()),
                     sc.getCid() == null ? "" : String.valueOf(sc.getCid()),
@@ -175,6 +188,65 @@ public class ScoreController {
         byte[] data = ExcelUtil.export("成绩信息",
                 new String[]{"学号", "课程编号", "成绩"}, rows);
         ExcelUtil.write(response, data, "scores.xlsx");
+    }
+
+    /** 教师端批量录入成绩：每行格式 "学号,分数"，校验教师归属与分数范围 */
+    @PostMapping("/batchInput")
+    @ResponseBody
+    public Map<String, Object> batchInput(@RequestParam Integer cid,
+                                          @RequestParam String lines,
+                                          HttpSession session) {
+        User user = (User) session.getAttribute("user");
+        if (user == null || (!user.isAdmin() && !user.isTeacher())) {
+            return result(403, "仅教师或管理员可批量录入成绩");
+        }
+        if (user.isTeacher() && user.getRefId() != null) {
+            List<Integer> myCids = scoreService.findCoursesByTeacher(user.getRefId())
+                    .stream().map(Course::getCid).collect(Collectors.toList());
+            if (!myCids.contains(cid)) {
+                return result(403, "越权拦截：只能录入本人所教课程的成绩");
+            }
+        }
+        int updated = 0, added = 0;
+        List<String> errors = new ArrayList<>();
+        for (String raw : lines.split("\\r?\\n")) {
+            String line = raw.trim();
+            if (line.isEmpty()) continue;
+            String[] parts = line.split("[,，\\s]+");
+            if (parts.length < 2) {
+                errors.add("格式错误：" + line);
+                continue;
+            }
+            try {
+                Integer sid = Integer.parseInt(parts[0].trim());
+                double val = Double.parseDouble(parts[1].trim());
+                if (val < 0 || val > 100) {
+                    errors.add("分数越界(0-100)：" + line);
+                    continue;
+                }
+                Score existing = scoreService.findBySidAndCid(sid, cid);
+                if (existing != null) {
+                    existing.setScore(val);
+                    scoreService.update(existing);
+                    updated++;
+                } else {
+                    Score sc = new Score();
+                    sc.setSid(sid);
+                    sc.setCid(cid);
+                    sc.setScore(val);
+                    scoreService.add(sc);
+                    added++;
+                }
+            } catch (NumberFormatException e) {
+                errors.add("数字解析失败：" + line);
+            }
+        }
+        Map<String, Object> r = result(200, "批量录入完成：新增" + added + "条，更新" + updated + "条"
+                + (errors.isEmpty() ? "" : "，跳过" + errors.size() + "条"));
+        r.put("added", added);
+        r.put("updated", updated);
+        r.put("errors", errors);
+        return r;
     }
 
     @PostMapping("/import")

@@ -14,6 +14,8 @@ echo Starting CourseHub on port 8080
 echo Open http://localhost:8080   default login: admin / 123456
 echo Stop: Ctrl+C
 echo DB: url/user/pass via DB_URL / DB_USER / DB_PASS env vars (default root/root at localhost:3306)
+rem Auto-open browser once Spring Boot is up: poll http://localhost:8080 every 3s (max ~90s), then open
+start "" powershell -NoProfile -WindowStyle Hidden -Command "$ok=$false;for($i=0;$i -lt 30;$i++){Start-Sleep -Seconds 3;try{$r=Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:8080/login' -TimeoutSec 2;if($r.StatusCode -lt 500){$ok=$true;break}}catch{}};if($ok){Start-Process 'http://localhost:8080'}"
 rem Single plain call — no parentheses, no label jumps. Calling a .cmd inside a ( ) block
 rem breaks the batch flow and makes the window close instantly. Online mode reuses the
 rem local Maven cache when present and fetches missing deps on a fresh machine.
