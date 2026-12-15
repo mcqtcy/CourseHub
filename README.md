@@ -69,7 +69,7 @@ flowchart LR
 
 ## 一键启动
 
-双击 `启动.bat`。脚本检查 JDK 并自动定位 Maven（PATH / MAVEN_HOME / IDEA 内置），先探测本地依赖缓存：齐全则离线启动不下载依赖，缓存不全时自动转联网补齐——换电脑第一次启动能自动化完成，之后都走离线。数据库地址、账号、密码可用 `DB_URL` / `DB_USER` / `DB_PASS` 环境变量覆盖（默认 root/root@localhost:3306），无需改 `application.yml`。换电脑时若 Maven 不在常见位置，设 `MAVEN_CMD` 指向 `mvn.cmd` 即可；同目录 `run.sh` 用于 Linux / macOS / WSL，同样支持上述三个环境变量。
+双击 `启动.bat`。脚本检查 JDK 并自动定位 Maven（PATH / MAVEN_HOME / IDEA 内置），随后启动 Spring Boot：本地已有依赖缓存时直接复用、不会重复下载，换电脑首次启动会自动补齐缺失依赖。数据库地址、账号、密码可用 `DB_URL` / `DB_USER` / `DB_PASS` 环境变量覆盖（默认 root/root@localhost:3306），无需改 `application.yml`。换电脑时若 Maven 不在常见位置，设 `MAVEN_CMD` 指向 `mvn.cmd` 即可；同目录 `run.sh` 用于 Linux / macOS / WSL，同样支持上述三个环境变量。
 
 ```text
 启动.bat          Windows，端口 8080
