@@ -109,7 +109,7 @@ public class UserController {
 
     @GetMapping("/user/list")
     public String userList(@RequestParam(defaultValue = "1") int pageNum,
-                           @RequestParam(defaultValue = "5") int pageSize,
+                           @RequestParam(defaultValue = "8") int pageSize,
                            @RequestParam(defaultValue = "") String keyword,
                            Model model) {
         PageInfo<User> page = userService.findPage(pageNum, pageSize, keyword);

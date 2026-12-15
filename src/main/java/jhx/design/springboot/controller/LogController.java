@@ -27,7 +27,7 @@ public class LogController {
 
     @GetMapping("/operationList")
     public String operationList(@RequestParam(defaultValue = "1") int pageNum,
-                                @RequestParam(defaultValue = "10") int pageSize,
+                                @RequestParam(defaultValue = "8") int pageSize,
                                 @RequestParam(defaultValue = "") String keyword,
                                 Model model) {
         model.addAttribute("page", logService.findLogPage(pageNum, pageSize, keyword));
@@ -37,7 +37,7 @@ public class LogController {
 
     @GetMapping("/accessList")
     public String accessList(@RequestParam(defaultValue = "1") int pageNum,
-                             @RequestParam(defaultValue = "10") int pageSize,
+                             @RequestParam(defaultValue = "8") int pageSize,
                              @RequestParam(defaultValue = "") String keyword,
                              Model model) {
         model.addAttribute("page", logService.findAccessPage(pageNum, pageSize, keyword));

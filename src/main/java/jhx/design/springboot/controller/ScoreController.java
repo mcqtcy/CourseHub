@@ -36,7 +36,7 @@ public class ScoreController {
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
-                       @RequestParam(defaultValue = "5") int pageSize,
+                       @RequestParam(defaultValue = "8") int pageSize,
                        @RequestParam(defaultValue = "") String sName,
                        @RequestParam(defaultValue = "") String cname,
                        HttpSession session, Model model) {

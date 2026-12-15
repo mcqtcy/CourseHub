@@ -24,7 +24,7 @@ public class TeacherController {
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
-                       @RequestParam(defaultValue = "5") int pageSize,
+                       @RequestParam(defaultValue = "8") int pageSize,
                        @RequestParam(defaultValue = "") String tName,
                        @RequestParam(defaultValue = "") String tDept,
                        Model model) {
