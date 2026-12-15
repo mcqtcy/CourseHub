@@ -19,7 +19,14 @@ if command -v nc >/dev/null 2>&1; then
   fi
 fi
 
+echo "==> 数据库：可用 DB_URL / DB_USER / DB_PASS 环境变量覆盖（默认 root/root@localhost:3306）"
+echo "    首次运行需先建库并导入 sql/course_sys.sql"
 echo "==> 启动 Spring Boot（DesignApplication），端口 8080"
 echo "    浏览器打开 http://localhost:8080/  ；看板 http://localhost:8080/dashboard.html"
 echo "    停止按 Ctrl+C"
-exec mvn spring-boot:run
+if mvn -o -q dependency:resolve >/dev/null 2>&1; then
+  exec mvn -o spring-boot:run
+else
+  echo "    本地 Maven 缓存不全，改为联网拉依赖"
+  exec mvn spring-boot:run
+fi

@@ -13,7 +13,15 @@ if not defined MVN goto :nomaven
 echo Starting CourseHub on port 8080
 echo Open http://localhost:8080   default login: admin / 123456
 echo Stop: Ctrl+C
-"%MVN%" -o spring-boot:run
+echo DB: url/user/pass via DB_URL / DB_USER / DB_PASS env vars (default root/root at localhost:3306)
+rem Decide offline vs online by probing local Maven cache, so Ctrl+C never triggers a restart.
+"%MVN%" -o -q dependency:resolve >nul 2>nul
+if errorlevel 1 (
+    echo Local Maven cache incomplete, starting online to fetch dependencies...
+    "%MVN%" spring-boot:run
+) else (
+    "%MVN%" -o spring-boot:run
+)
 goto :end
 
 :findmvn
