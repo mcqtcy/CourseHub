@@ -28,6 +28,7 @@
 
     <div class="toolbar">
         <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/sc/toAdd}" class="btn btn-add">新增成绩记录</a>
+        <button th:if="${session.user.admin or session.user.teacher}" type="button" class="btn btn-edit" onclick="toggleBatchPanel()">批量录入成绩</button>
         <button th:if="${session.user.admin or session.user.teacher}" type="button" class="btn btn-batch-del" onclick="batchDelete()">批量删除</button>
         <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/sc/export}" class="btn btn-export">导出Excel</a>
         <form th:if="${session.user.admin or session.user.teacher}" th:action="@{/sc/import}" method="post"
@@ -35,6 +36,15 @@
             <input type="file" name="file" accept=".xlsx,.xls" required>
             <button type="submit">导入Excel</button>
         </form>
+    </div>
+    <div id="batchPanel" class="card" style="display:none;margin-bottom:14px;">
+        <h3 style="margin-bottom:10px;">教师端批量录入成绩（每行格式：学号,分数）</h3>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+            <label>课程ID：<input type="number" id="batchCid" placeholder="如 1" style="padding:6px 10px;border:1px solid var(--line);border-radius:5px;width:100px;"></label>
+            <button type="button" class="btn btn-add" onclick="submitBatchInput()">提交批量录入</button>
+            <span id="batchMsg" style="font-size:12.5px;color:var(--primary);"></span>
+        </div>
+        <textarea id="batchLines" rows="4" placeholder="示例：&#10;1,88.5&#10;2,92" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:5px;font-family:inherit;"></textarea>
     </div>
     <table>
         <tr>
@@ -52,7 +62,12 @@
             <td th:text="${sc.sName}"></td>
             <td th:text="${sc.cid}"></td>
             <td th:text="${sc.cname}"></td>
-            <td th:text="${sc.score}"></td>
+            <td>
+                <span th:if="${sc.score != null}"
+                      th:text="${sc.score}"
+                      th:style="${sc.score >= 90} ? 'display:inline-block;padding:2px 9px;border-radius:10px;background:#e8f7e6;color:#2c8a1e;font-weight:600;' : (${sc.score >= 60} ? 'display:inline-block;padding:2px 9px;border-radius:10px;background:#ecf5ff;color:#2b6cb0;font-weight:600;' : 'display:inline-block;padding:2px 9px;border-radius:10px;background:#fdecec;color:#d93025;font-weight:600;')"></span>
+                <span th:if="${sc.score == null}" style="color:#999;">未出分</span>
+            </td>
             <td th:if="${session.user.admin or session.user.teacher}">
                 <a th:href="@{/sc/toUpdate(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-edit">修改</a>
                 <a th:href="@{/sc/delete(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
@@ -109,6 +124,38 @@ function batchDelete() {
         }
     };
     xhr.send("sids=" + sids.join(",") + "&cids=" + cids.join(","));
+}
+
+function toggleBatchPanel() {
+    var p = document.getElementById("batchPanel");
+    if (!p) return;
+    p.style.display = (p.style.display === "none") ? "block" : "none";
+}
+
+function submitBatchInput() {
+    var cid = document.getElementById("batchCid").value.trim();
+    var lines = document.getElementById("batchLines").value.trim();
+    var msg = document.getElementById("batchMsg");
+    if (!cid || !lines) { msg.innerText = "请填写课程ID和成绩明细"; return; }
+    msg.innerText = "提交中...";
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/sc/batchInput", true);
+    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+            try {
+                var res = JSON.parse(xhr.responseText);
+                msg.innerText = res.msg || "完成";
+                if (res.code === 200) {
+                    alert(res.msg);
+                    location.reload();
+                }
+            } catch (e) {
+                msg.innerText = "提交失败，请检查权限或登录状态";
+            }
+        }
+    };
+    xhr.send("cid=" + encodeURIComponent(cid) + "&lines=" + encodeURIComponent(lines));
 }
 </script>
 </body>

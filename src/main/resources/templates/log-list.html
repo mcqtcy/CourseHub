@@ -16,6 +16,12 @@
     <h3>操作日志查询（AOP 记录）</h3>
     <form th:action="@{/log/operationList}" method="get" class="search-form">
         <input type="text" name="keyword" th:value="${keyword}" placeholder="按用户名/操作/方法搜索">
+        <select name="role" style="padding:7px 10px;border:1px solid var(--line);border-radius:5px;font-size:13px;background:#fff;">
+            <option value="" th:selected="${role == null or role == ''}">全部角色</option>
+            <option value="admin" th:selected="${role == 'admin'}">管理员</option>
+            <option value="teacher" th:selected="${role == 'teacher'}">教师</option>
+            <option value="student" th:selected="${role == 'student'}">学生</option>
+        </select>
         <button type="submit">搜索</button>
         <a th:href="@{/log/operationList}">重置</a>
     </form>
@@ -51,21 +57,21 @@
         <span>共 <b th:text="${page.total}"></b> 条，
               第 <b th:text="${page.pageNum}"></b>/<b th:text="${page.pages}"></b> 页</span>
 
-        <a th:href="@{/log/operationList(pageNum=1, keyword=${keyword})}"
+        <a th:href="@{/log/operationList(pageNum=1, keyword=${keyword}, role=${role})}"
            th:if="${page.hasPreviousPage}">首页</a>
-        <a th:href="@{/log/operationList(pageNum=${page.prePage}, keyword=${keyword})}"
+        <a th:href="@{/log/operationList(pageNum=${page.prePage}, keyword=${keyword}, role=${role})}"
            th:if="${page.hasPreviousPage}">上一页</a>
 
         <span class="pager-gap" th:if="${@pagerUtil.needLeftGap(page)}">…</span>
         <a th:each="n : ${@pagerUtil.window(page)}"
-           th:href="@{/log/operationList(pageNum=${n}, keyword=${keyword})}"
+           th:href="@{/log/operationList(pageNum=${n}, keyword=${keyword}, role=${role})}"
            th:text="${n}"
            th:classappend="${n == page.pageNum} ? 'active' : ''"></a>
         <span class="pager-gap" th:if="${@pagerUtil.needRightGap(page)}">…</span>
 
-        <a th:href="@{/log/operationList(pageNum=${page.nextPage}, keyword=${keyword})}"
+        <a th:href="@{/log/operationList(pageNum=${page.nextPage}, keyword=${keyword}, role=${role})}"
            th:if="${page.hasNextPage}">下一页</a>
-        <a th:href="@{/log/operationList(pageNum=${page.pages}, keyword=${keyword})}"
+        <a th:href="@{/log/operationList(pageNum=${page.pages}, keyword=${keyword}, role=${role})}"
            th:if="${page.hasNextPage}">末页</a>
     </div>
 </div>

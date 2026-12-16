@@ -39,6 +39,7 @@
             <th>课程编号</th>
             <th>课程名称</th>
             <th>学分</th>
+            <th>上课时间</th>
             <th>授课教师</th>
             <th th:if="${session.user.admin or session.user.teacher}">操作</th>
         </tr>
@@ -46,6 +47,12 @@
             <td th:text="${c.cid}"></td>
             <td th:text="${c.cname}"></td>
             <td th:text="${c.credit}"></td>
+            <td>
+                <span th:if="${c.dayOfWeek != null and c.startSection != null and c.endSection != null}"
+                      th:text="|周${c.dayOfWeek} 第${c.startSection}-${c.endSection}节|"
+                      style="display:inline-block;padding:2px 8px;border-radius:10px;background:#f0f5ff;color:#3b6fd8;font-size:12px;"></span>
+                <span th:if="${c.dayOfWeek == null}" style="color:#999;">待排</span>
+            </td>
             <td th:text="${c.tname}"></td>
             <td th:if="${session.user.admin or session.user.teacher}">
                 <a th:href="@{/course/toUpdate(cid=${c.cid})}" class="btn btn-edit">修改</a>
