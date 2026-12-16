@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
  * 轻量 Redis 客户端：只用 JDK Socket 实现 RESP 协议的 SETEX / GET / DEL / PING。
  * 场景：缓存课程选课热度榜这类读多写少、允许短暂过期的数据。
  * 为什么不引入 spring-boot-starter-data-redis：这里只需要三个命令，
- * 用标准库实现便于讲清缓存本身（key 设计、TTL、回源），不增加项目依赖。
+ * 用标准库实现缓存本身（key 设计、TTL、回源），不增加项目依赖。
  * 生产环境应换成 RedisTemplate / Lettuce（连接池、超时、序列化更完善）。
  */
 public class RedisCache {

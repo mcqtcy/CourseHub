@@ -52,7 +52,7 @@
 3. 客户端需 `--default-character-set=utf8mb4`，否则中文写入报 `Incorrect string value`；
 4. 跑完执行脚本末尾被注释的清理段，即可恢复教学库原状（实测已恢复：t_log 回到 401 条 AOP 真实日志）。
 
-## 面试可讲的三句话
+## 三个结论
 
 1. 联合索引 (username, create_time) 让 `ORDER BY` 从 filesort 变 Backward index scan——排序成本也要用索引消化；
 2. `%xx%` 左模糊永远不走普通索引，B+ 树只对前缀有序；

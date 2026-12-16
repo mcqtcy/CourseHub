@@ -11,7 +11,7 @@ import java.util.Map;
  * 缓存演示（可独立运行，不依赖 Spring 容器）：
  *   javac -d /tmp src/main/java/jhx/design/springboot/util/RedisCache.java src/main/java/jhx/design/springboot/experiment/RedisCacheDemo.java
  *   java -cp /tmp jhx.design.springboot.experiment.RedisCacheDemo
- * 讲清楚三件事：key 怎么设计、TTL 设多少、缓存未命中如何回源。
+ * 演示三件事：key 怎么设计、TTL 设多少、缓存未命中如何回源。
  */
 public class RedisCacheDemo {
     private static final String KEY = "course:hot:enroll";
