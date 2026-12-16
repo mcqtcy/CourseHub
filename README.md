@@ -1,5 +1,7 @@
 # CourseHub
 
+![CI](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml/badge.svg)
+
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
 项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub，代码未改。规模为 47 个 Java 类、约 2400 行、9 张表、20 个页面，覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。
