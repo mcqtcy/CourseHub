@@ -18,5 +18,5 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: 编译并跑单元测试（14 条 JUnit 5 + Mockito，不依赖 MySQL）
+      - name: 编译并跑单元测试（24 条 JUnit 5，不依赖 MySQL）
         run: mvn -B -q test
