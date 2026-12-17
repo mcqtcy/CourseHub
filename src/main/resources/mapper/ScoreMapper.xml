@@ -95,7 +95,7 @@
         </where>
     </delete>
     <select id="countEnrollmentByCourse" resultType="java.util.Map">
-        select c.cname as cname, count(*) as cnt
+        select c.cid as cid, c.cname as cname, count(*) as cnt
         from t_sc sc
         left join t_course c on sc.cid = c.cid
         group by sc.cid, c.cname

@@ -18,10 +18,11 @@
 | 权限 | 自定义 `MenuAuthorizationFilter`，按 `t_menu.url` 做前缀匹配，菜单和权限共用一张表 |
 | 课程 / 教师 / 学生 | 分页列表、增删改查、Excel 导出 |
 | 成绩 | 录入、修改、按学生或课程查、分页；学生个人成绩单算加权均分、GPA 和年级排名 |
-| 选课 | 管理员/教师后台维护；学生自助选课退课，sid 从会话解析不信任前端，重复选课和已出成绩退课都被拦截 |
+| 选课 | 管理员/教师后台维护；学生自助选课退课，sid 从会话解析不信任前端，重复选课和已出成绩退课都被拦截；课程列表按 cid 展示实时已选人数 |
 | 数据权限 | `t_user.ref_id` 关联业务身份（学生 sid / 教师 tid）；教师只看自己所教课程、成绩和选了这些课的学生 |
 | 课程推荐 | 用户协同过滤：评分矩阵 + 余弦相似度找相似学生，加权预测未选课程取 Top5，`@ResponseBody` 返回 JSON |
 | 统计图 | 各课程选课人数、成绩分数段分布（ECharts） |
+| 课程列表人数列 | 后端统计接口按课程 cid 聚合 t_sc，前端异步填充「已选人数」，接口失败显示「—」不影响表格 |
 | 日志 | 操作日志走 AOP 切面，访问日志走 Filter，分两张表 |
 | 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
 
@@ -147,6 +148,7 @@ CourseHub
 | GET | `/sc/list` | 选课列表 |
 | GET | `/recommend/api?sid={sid}` | 协同过滤推荐课程（JSON） |
 | GET | `/chart/courseEnroll`、`/chart/scoreDistribution` | 选课人数、成绩分布 |
+| GET | `/course/api/enrollmentStats` | cid → 已选人数（课程列表页用它填充人数列） |
 | GET | `/chart/dashboard` | 数据看板（汇总上面两个接口，一屏展示） |
 | GET | `/log/operationList`、`/log/accessList` | 操作日志、访问日志 |
 | GET / POST | `/log/operationExport`、`/log/operationImport` | 日志导出、导入 |
@@ -159,7 +161,7 @@ CourseHub
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
-- [src/test/java/](src/test/java/)：JUnit 5 测试 24 条，覆盖 MD5 工具类（9 条）、菜单权限过滤（5 条）、账号开通与改密（10 条，`UserServiceImplTest`；`mvn test`，依赖已在 pom 中）
+- [src/test/java/](src/test/java/)：JUnit 5 测试 27 条，覆盖 MD5 工具类（9 条）、菜单权限过滤（5 条）、账号开通与改密（10 条，`UserServiceImplTest`）、选课人数统计转换（3 条，`CourseControllerEnrollmentTest`；`mvn test`，依赖已在 pom 中）
 - [sql/migrate_user_account.sql](sql/migrate_user_account.sql)：手工版账号升级脚本；应用启动时由 `AccountDataMigration` 自动执行同一套幂等升级，一般无需手跑
 
 ## 常见问题

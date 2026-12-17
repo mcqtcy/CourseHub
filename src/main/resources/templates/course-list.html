@@ -42,6 +42,7 @@
             <th>学分</th>
             <th>上课时间</th>
             <th>授课教师</th>
+            <th>已选人数</th>
             <th th:if="${session.user.admin or session.user.teacher}">操作</th>
         </tr>
         <tr th:each="c : ${page.list}">
@@ -55,6 +56,7 @@
                 <span th:if="${c.dayOfWeek == null}" style="color:#999;">待排</span>
             </td>
             <td th:text="${c.tname}"></td>
+            <td th:attr="data-enroll-cid=${c.cid}" style="color:#999;">加载中…</td>
             <td th:if="${session.user.admin or session.user.teacher}">
                 <a th:href="@{/course/toUpdate(cid=${c.cid})}" class="btn btn-edit">修改</a>
                 <a th:href="@{/course/delete(cid=${c.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
@@ -76,5 +78,23 @@
         <a th:href="@{/course/list(pageNum=${page.pages}, cname=${cname}, tname=${tname})}" th:if="${page.hasNextPage}">末页</a>
     </div>
 </div>
+<script>
+// 选课人数走后端统计接口，页面只负责展示；接口失败就显示「—」，不影响表格其余内容。
+(function () {
+    var cells = document.querySelectorAll('td[data-enroll-cid]');
+    if (!cells.length) return;
+    fetch('/course/api/enrollmentStats', {credentials: 'same-origin'})
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (stats) {
+            cells.forEach(function (td) {
+                var n = stats[td.getAttribute('data-enroll-cid')] || 0;
+                td.innerHTML = '<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:#eef7ef;color:#2f7a3d;font-size:12px;">' + n + ' 人</span>';
+            });
+        })
+        .catch(function () {
+            cells.forEach(function (td) { td.textContent = '—'; });
+        });
+})();
+</script>
 </body>
 </html>

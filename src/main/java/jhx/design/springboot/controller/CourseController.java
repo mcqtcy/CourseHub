@@ -6,6 +6,7 @@ import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Teacher;
 import jhx.design.springboot.entity.User;
 import jhx.design.springboot.service.CourseService;
+import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.service.TeacherService;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,7 +17,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/course")
@@ -25,6 +28,31 @@ public class CourseController {
     private CourseService courseService;
     @Autowired
     private TeacherService teacherService;
+    @Autowired
+    private ScoreService scoreService;
+
+    /** 把 SQL 统计结果转成 cid -> 已选人数，供课程列表前端展示。 */
+    public static Map<Integer, Integer> toEnrollmentMap(List<Map<String, Object>> rows) {
+        Map<Integer, Integer> result = new HashMap<>();
+        if (rows == null) return result;
+        for (Map<String, Object> row : rows) {
+            if (row == null || row.get("cid") == null || row.get("cnt") == null) continue;
+            try {
+                result.put(Integer.valueOf(String.valueOf(row.get("cid"))),
+                           Integer.valueOf(String.valueOf(row.get("cnt"))));
+            } catch (NumberFormatException ignored) {
+                // 脏数据不展示，不能让一个坏值把整张统计表带崩
+            }
+        }
+        return result;
+    }
+
+    /** 课程列表页用它填充「已选人数」列；不改原有统计接口。 */
+    @GetMapping("/api/enrollmentStats")
+    @ResponseBody
+    public Map<Integer, Integer> enrollmentStats() {
+        return toEnrollmentMap(scoreService.countEnrollmentByCourse());
+    }
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
