@@ -9,6 +9,8 @@
 <div class="nav">
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span class="user-info">欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span></span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">
@@ -26,6 +28,31 @@
             <label>授课教师</label>
             <select name="tid" id="tid">
                 <option value="">加载中...</option>
+            </select>
+        </div>
+        <div class="form-item">
+            <label>上课星期</label>
+            <select name="dayOfWeek">
+                <option value="1">周一</option><option value="2">周二</option>
+                <option value="3">周三</option><option value="4">周四</option>
+                <option value="5">周五</option><option value="6">周六</option>
+                <option value="7">周日</option>
+            </select>
+        </div>
+        <div class="form-item">
+            <label>上课节次</label>
+            <select name="startSection">
+                <option value="1">第1节</option><option value="2">第2节</option>
+                <option value="3">第3节</option><option value="4">第4节</option>
+                <option value="5">第5节</option><option value="6">第6节</option>
+                <option value="7">第7节</option><option value="8">第8节</option>
+            </select>
+            至
+            <select name="endSection">
+                <option value="1">第1节</option><option value="2">第2节</option>
+                <option value="3">第3节</option><option value="4">第4节</option>
+                <option value="5">第5节</option><option value="6">第6节</option>
+                <option value="7">第7节</option><option value="8">第8节</option>
             </select>
         </div>
         <div class="form-item">

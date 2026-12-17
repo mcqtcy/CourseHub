@@ -5,6 +5,7 @@ import jhx.design.springboot.entity.Student;
 import jhx.design.springboot.entity.User;
 import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.service.StudentService;
+import jhx.design.springboot.service.UserService;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,8 @@ public class StudentController {
     private StudentService studentService;
     @Autowired
     private ScoreService scoreService;
+    @Autowired
+    private UserService userService;
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
@@ -66,6 +69,14 @@ public class StudentController {
 
     @PostMapping("/add")
     public String add(Student student) {
+        String sNo = student.getsNo() == null ? "" : student.getsNo().trim();
+        if (!sNo.isEmpty() && studentService.findBySNo(sNo) != null) {
+            return "redirect:/student/list?err=" + enc("学号 " + sNo + " 已存在，请换一个");
+        }
+        if (!sNo.isEmpty() && userService.findByUsername(sNo) != null) {
+            return "redirect:/student/list?err=" + enc("账号 " + sNo + " 已被占用，请换一个");
+        }
+        student.setsNo(sNo);
         studentService.add(student);
         return "redirect:/student/list";
     }
@@ -79,6 +90,17 @@ public class StudentController {
 
     @PostMapping("/update")
     public String update(Student student) {
+        String sNo = student.getsNo() == null ? "" : student.getsNo().trim();
+        Student exist = studentService.findBySNo(sNo);
+        if (!sNo.isEmpty() && exist != null && !exist.getSid().equals(student.getSid())) {
+            return "redirect:/student/list?err=" + enc("学号 " + sNo + " 已被其他学生占用");
+        }
+        User other = userService.findByUsername(sNo);
+        if (!sNo.isEmpty() && other != null
+                && (other.getRefId() == null || !other.getRefId().equals(student.getSid()))) {
+            return "redirect:/student/list?err=" + enc("账号 " + sNo + " 已被占用，请换一个");
+        }
+        student.setsNo(sNo);
         studentService.update(student);
         return "redirect:/student/list";
     }
@@ -94,7 +116,7 @@ public class StudentController {
         List<String[]> rows = new ArrayList<>();
         for (Student s : studentService.findAll()) {
             rows.add(new String[]{
-                    s.getSid() == null ? "" : String.valueOf(s.getSid()),
+                    s.getsNo() == null ? "" : s.getsNo(),
                     s.getsName() == null ? "" : s.getsName(),
                     s.getsGender() == null ? "" : s.getsGender(),
                     s.getsMajor() == null ? "" : s.getsMajor()
@@ -113,12 +135,22 @@ public class StudentController {
                 continue;
             }
             Student s = new Student();
+            s.setsNo(r[0]);
             s.setsName(r[1]);
             s.setsGender(r[2]);
             s.setsMajor(r[3]);
             list.add(s);
         }
-        studentService.batchAdd(list);
-        return "redirect:/student/list";
+        int ok = studentService.batchAdd(list);
+        return "redirect:/student/list?ok=" + enc("导入完成：成功 " + ok + " 条，跳过 "
+                + (list.size() - ok) + " 条（学号重复或数据不完整）");
+    }
+
+    private String enc(String msg) {
+        try {
+            return java.net.URLEncoder.encode(msg, "UTF-8");
+        } catch (Exception e) {
+            return msg;
+        }
     }
 }

@@ -9,6 +9,8 @@
 <div class="nav">
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span class="user-info">欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span></span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">

@@ -2,113 +2,18 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>注册 - 课程管理系统</title>
+    <title>账号开通说明 - 课程管理系统</title>
     <link rel="stylesheet" href="/css/app.css?v=20261214g">
 </head>
 <body>
-<div class="register-box">
-    <h3>注册新账号</h3>
-    <div class="form-item">
-        <label>用户名</label>
-        <input type="text" id="username" placeholder="请输入用户名" required>
+<div class="login-box">
+    <h3>账号开通说明</h3>
+    <div class="alert alert-info">
+        系统已取消自助注册。所有登录账号都由管理员按<b>学号</b>（学生）或<b>教工号</b>（教师）统一开通，
+        初始密码 123456，登录后可在右上角「修改密码」自行修改。
     </div>
-    <div class="form-item">
-        <label>密码</label>
-        <input type="password" id="password" placeholder="请输入密码（至少 6 位）" required>
-    </div>
-    <div class="form-item">
-        <label>确认密码</label>
-        <input type="password" id="password2" placeholder="请再次输入密码" required>
-    </div>
-    <div class="form-item">
-        <label>验证码</label>
-        <div class="captcha-row">
-            <input type="text" id="captcha" placeholder="请输入验证码" required maxlength="4">
-            <img id="captchaImg" src="/captcha?t=0" onclick="refreshCaptcha()" title="点击刷新">
-        </div>
-    </div>
-    <button type="button" class="btn-register" onclick="doRegister()" id="btnReg">注 册</button>
-    <div class="msg" id="msg"></div>
-    <div class="switch-link">
-        已有账号？<a href="/login">去登录</a>
-    </div>
+    <p class="hint">如需开通或重置账号，请联系系统管理员。</p>
+    <a href="/login" class="btn-login" style="display:block;text-align:center;margin-top:18px;">返回登录</a>
 </div>
-
-<script>
-function refreshCaptcha() {
-    document.getElementById("captchaImg").src = "/captcha?t=" + new Date().getTime();
-}
-
-function doRegister() {
-    var username = document.getElementById("username").value.trim();
-    var password = document.getElementById("password").value.trim();
-    var password2 = document.getElementById("password2").value.trim();
-    var captcha = document.getElementById("captcha").value.trim();
-    var msgDiv = document.getElementById("msg");
-    var btn = document.getElementById("btnReg");
-
-    if (!username || username.length < 3) {
-        msgDiv.style.color = "#e74c3c";
-        msgDiv.textContent = "用户名至少 3 个字符";
-        return;
-    }
-    if (!password || password.length < 6) {
-        msgDiv.style.color = "#e74c3c";
-        msgDiv.textContent = "密码至少 6 位";
-        return;
-    }
-    if (password !== password2) {
-        msgDiv.style.color = "#e74c3c";
-        msgDiv.textContent = "两次密码输入不一致";
-        return;
-    }
-    if (!captcha) {
-        msgDiv.style.color = "#e74c3c";
-        msgDiv.textContent = "请输入验证码";
-        return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = "注册中...";
-    msgDiv.textContent = "";
-
-    var xhr = new XMLHttpRequest();
-    xhr.open("POST", "/register", true);
-    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-    xhr.onreadystatechange = function () {
-        if (xhr.readyState === 4) {
-            btn.disabled = false;
-            btn.textContent = "注 册";
-            if (xhr.status === 200) {
-                try {
-                    var res = JSON.parse(xhr.responseText);
-                    if (res.code === 200) {
-                        msgDiv.style.color = "#27ae60";
-                        msgDiv.textContent = res.msg;
-                        setTimeout(function () {
-                            window.location.href = "/login";
-                        }, 1500);
-                    } else {
-                        msgDiv.style.color = "#e74c3c";
-                        msgDiv.textContent = res.msg;
-                        refreshCaptcha();
-                    }
-                } catch (e) {
-                    msgDiv.textContent = "响应解析错误";
-                }
-            } else {
-                msgDiv.textContent = "服务器错误：" + xhr.status;
-            }
-        }
-    };
-    xhr.send("username=" + encodeURIComponent(username)
-           + "&password=" + encodeURIComponent(password)
-           + "&captcha=" + encodeURIComponent(captcha));
-}
-
-document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") doRegister();
-});
-</script>
 </body>
 </html>

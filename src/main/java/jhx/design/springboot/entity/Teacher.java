@@ -2,6 +2,8 @@ package jhx.design.springboot.entity;
 
 public class Teacher {
     private Integer tid;
+    // 教工号：登录账号，同时是教师账号的唯一标识
+    private String tNo;
     private String tname;
     private String tsex;
     private Integer tage;
@@ -20,6 +22,8 @@ public class Teacher {
 
     public Integer getTid() { return tid; }
     public void setTid(Integer tid) { this.tid = tid; }
+    public String getTNo() { return tNo; }
+    public void setTNo(String tNo) { this.tNo = tNo; }
     public String getTname() { return tname; }
     public void setTname(String tname) { this.tname = tname; }
     public String getTsex() { return tsex; }

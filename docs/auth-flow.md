@@ -12,6 +12,8 @@
 | `LogAspect` | `aop/` | 切 Controller，写操作日志 |
 | `AccessLogFilter` | `filter/` | 请求级日志，写访问日志 |
 | `MD5Util` | `util/` | `MD5(明文 + salt)` |
+| `AccountController` | `controller/` | 本人修改密码（`/account/changePassword`） |
+| `AccountDataMigration` | `config/` | 启动时升级账号体系：加学号/教工号、清理无主账号、批量开通账号 |
 
 ## 一、登录
 
@@ -30,7 +32,7 @@ sequenceDiagram
     B->>C: GET /captcha
     C-->>B: 图片流 + 验证码写入 Session
 
-    B->>C: POST /login（用户名/密码/验证码）
+    B->>C: POST /login（学号或教工号/密码/验证码）
     C->>C: 比对 Session 中的验证码
     alt 验证码不符
         C-->>B: 回到登录页 + 错误提示
@@ -58,6 +60,7 @@ sequenceDiagram
 几个点：
 
 - 验证码在密码之前校验，这样密码不会被脚本一遍遍试；
+- 登录账号就是学号（学生）/ 教工号（教师），`t_user.username` 存的就是这个编号，`t_user.ref_id` 再把账号绑到学生 `sid` 或教师 `tid`；
 - 密码不是明文，也不是裸 MD5，是 `MD5(明文 + 每用户独立 salt)`，盐跟着用户行一起存。所以两个人用同一个密码，库里的密文也不一样；
 - 菜单树在登录时算一次放进 Session，后续请求直接读，不再查库。加菜单或改授权之后要重新登录才生效，这是这个做法的副作用。
 
@@ -135,3 +138,57 @@ sequenceDiagram
 - 导入：`MultipartFile` → `ExcelUtil.read(...)` 逐行解析 → 失败的行收集成清单返回页面。
 
 导入没有做"一行失败就整批回滚"。课设场景下，用户更想知道哪几行有问题，改完再传一次，而不是传 200 行错一行全白费。这个选择放到正式业务里未必合适，取决于要不要保证原子性。
+
+## 五、账号从哪来，密码怎么改
+
+### 账号开通
+
+账号不是凭空注册的，而是跟着学生 / 教师走的：
+
+```mermaid
+flowchart LR
+    A["新增学生/教师<br/>（学号/教工号）"] --> B["写 t_student / t_teacher"]
+    B --> C["AccountService 开账号<br/>username=学号/教工号<br/>role=0/2，ref_id=sid/tid"]
+    C --> D["初始密码 123456<br/>每个账号独立随机盐"]
+    D --> E["按角色分配默认菜单"]
+    E --> F["登录：学号/教工号 + 密码"]
+```
+
+- 学号 / 教工号留空时自动生成（学生 `2024 + 4 位序号`，教师 `T2024 + 3 位序号`），也可以管理员手填；
+- 改了学号 / 教工号，登录账号同步改名；删了学生 / 教师，账号一起删，不留无主账号；
+- 初始化脚本或 `AccountDataMigration` 会把历史数据里的学生 / 教师都补上账号，并把 `abc`、`operator`、`guest` 这类跟业务无关的账号清掉；
+- 自助注册已下线（`/register` 跳回登录页），避免再产生孤儿账号；
+- 管理员也能在「用户管理」页用「新增用户」表单直接开号：选学生/教师会同步建档案 + 开账号，选管理员则建独立账号（账号留空自动取 `admin2`、`admin3`…）。
+
+### 本人改密
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 浏览器
+    participant C as AccountController
+    participant S as UserService
+    participant M as UserMapper
+
+    B->>C: GET /account/changePassword
+    C-->>B: 渲染改密页
+    B->>C: POST /account/changePassword（原密码/新密码/确认）
+    C->>C: 校验非空、长度≥6、两次一致、新旧不同
+    C->>S: verifyPassword(uid, 原密码)
+    S->>M: select id,password,salt from t_user where id=?
+    S-->>C: true/false
+    alt 原密码错误
+        C-->>B: 提示"原密码错误"
+    else 校验通过
+        C->>S: changePassword(uid, 原密码, 新密码)
+        S->>M: update password=MD5(新密码+新盐), salt=新盐
+        S-->>C: true
+        C->>C: 退出登录 + 失效 Session
+        C-->>B: 跳 /login?pwdChanged=1
+    end
+```
+
+- 改密会换新盐，旧密文立刻作废，所以下次只能用新密码登录；
+- 改完强制重新登录，等于当场验证了新密码确实生效；
+- 管理员也可以在「用户管理」里重置任意账号的密码为初始密码 `123456`；
+- 登录失败 5 次锁 10 分钟的策略按账号（学号/教工号）计数，改密码不影响计数。

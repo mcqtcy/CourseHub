@@ -9,10 +9,11 @@
 <div class="top-bar">
     <h2>课程管理系统</h2>
     <div class="user-area">
-        欢迎，<b th:text="${session.user.username}">user</b>
+        欢迎，<b th:text="${session.user.displayName}">user</b><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
         <span class="role-badge role-admin" th:if="${session.user.admin}">管理员</span>
         <span class="role-badge role-teacher" th:if="${session.user.teacher}">教师</span>
         <span class="role-badge role-user" th:if="${session.user.student}">学生</span>
+        <a th:href="@{/account/changePassword}">修改密码</a>
         <a th:href="@{/logout}">退出登录</a>
     </div>
 </div>

@@ -39,18 +39,27 @@
         order by c.cid
     </select>
     <insert id="add" parameterType="jhx.design.springboot.entity.Course">
-        insert into t_course(cname,credit,tid)
-        values(#{cname},#{credit},#{tid})
+        insert into t_course(cname,credit,tid,day_of_week,start_section,end_section)
+        values(#{cname},#{credit},#{tid},
+               coalesce(#{dayOfWeek,jdbcType=INTEGER},1),
+               coalesce(#{startSection,jdbcType=INTEGER},1),
+               coalesce(#{endSection,jdbcType=INTEGER},2))
     </insert>
     <insert id="batchAdd">
-        insert into t_course(cname, credit, tid) values
+        insert into t_course(cname, credit, tid, day_of_week, start_section, end_section) values
         <foreach collection="list" item="c" separator=",">
-            (#{c.cname}, #{c.credit}, #{c.tid})
+            (#{c.cname}, #{c.credit}, #{c.tid},
+             coalesce(#{c.dayOfWeek,jdbcType=INTEGER},1),
+             coalesce(#{c.startSection,jdbcType=INTEGER},1),
+             coalesce(#{c.endSection,jdbcType=INTEGER},2))
         </foreach>
     </insert>
     <update id="update" parameterType="jhx.design.springboot.entity.Course">
         update t_course
-        set cname=#{cname}, credit=#{credit}, tid=#{tid}
+        set cname=#{cname}, credit=#{credit}, tid=#{tid},
+            day_of_week=coalesce(#{dayOfWeek,jdbcType=INTEGER},day_of_week),
+            start_section=coalesce(#{startSection,jdbcType=INTEGER},start_section),
+            end_section=coalesce(#{endSection,jdbcType=INTEGER},end_section)
         where cid=#{cid}
     </update>
     <delete id="delete" parameterType="int">

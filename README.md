@@ -4,7 +4,7 @@
 
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
-项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub，代码未改。规模为 49 个 Java 类、约 2700 行有效代码（不含空行与注释），9 张表、23 个页面（experiment 目录另含 3 个实验/演示类），覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。
+项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub。2026-12-17 做了一次账号体系改造：登录名改成学号 / 教工号，账号绑定师生档案，每个账号独立盐、支持本人自助改密，老库启动即自动升级。规模为 51 个业务 Java 类、约 3500 行有效代码（不含空行与注释），9 张表、24 个页面（experiment 目录另含 3 个实验/演示类），覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。
 
 实现重点是权限。Shiro 的权限码是字符串（`perms["course:add"]`），需求是"用户能看到哪些菜单，就只能访问哪些地址"。实现用菜单表承担权限表职责，过滤器按 URL 前缀匹配，代价见下文。
 
@@ -12,7 +12,7 @@
 
 | 模块 | 内容 |
 |---|---|
-| 登录注册 | 图形验证码、Shiro 认证、加盐 MD5 存密码 |
+| 账号与登录 | 学号/教工号即登录账号；新增师生自动开通账号（也可在用户管理页直接"新增用户"），初始密码 123456；本人可自助改密；图形验证码、Shiro 认证、加盐 MD5 存密码 |
 | 权限 | 自定义 `MenuAuthorizationFilter`，按 `t_menu.url` 做前缀匹配，菜单和权限共用一张表 |
 | 课程 / 教师 / 学生 | 分页列表、增删改查、Excel 导出 |
 | 成绩 | 录入、修改、按学生或课程查、分页；学生个人成绩单算加权均分、GPA 和年级排名 |
@@ -52,7 +52,7 @@ flowchart LR
 
 权限分三层：①菜单授权解决"能看哪些页面"，读请求按 `t_menu.url` 前缀匹配；②角色解决"能改哪些数据"，`MenuAuthorizationFilter` 按角色放行写请求（学生只读、教师限教学路径、用户管理与日志仅管理员），学生仅 `/sc/enroll`、`/sc/drop` 两个自助接口放行；③数据权限解决"能看到谁的数据"，`t_user.ref_id` 把账号绑定到学生 sid 或教师 tid，教师查询按所教课程过滤课程、成绩和学生，学生只能查本人成绩单。选课/退课的 sid 一律从会话解析，不接收前端传参，防越权替他人选课。
 
-用户管理页的角色下拉可在线切换三档，`User` 实体的 `isAdmin/isTeacher/isStudent` 同时驱动后端过滤与页面按钮显隐。GPA 按 90/80/70/60 分段折算 4.0/3.0/2.0/1.0 并按学分加权，年级排名按加权均分排序。
+`User` 实体的 `isAdmin/isTeacher/isStudent` 驱动后端过滤与页面按钮显隐。绑定师生的账号角色锁定，只有管理员账号可在线切换角色，避免把学生账号改成教师后自助接口取错业务身份。GPA 按 90/80/70/60 分段折算 4.0/3.0/2.0/1.0 并按学分加权，年级排名按加权均分排序。
 
 ## 数据库
 
@@ -60,10 +60,10 @@ flowchart LR
 
 | 表 | 说明 |
 |---|---|
-| `t_user` | 账号、加盐 MD5 密码、角色（0 学生 / 1 管理员 / 2 教师） |
+| `t_user` | 账号（学号/教工号）、加盐 MD5 密码、角色（0 学生 / 1 管理员 / 2 教师）、`ref_id` 关联学生 sid / 教师 tid |
 | `t_menu` | 菜单树，`pid` 自关联，`url` 兼作权限标识 |
 | `t_user_menu` | 用户和菜单的授权关系 |
-| `t_teacher` / `t_student` | 教师、学生档案 |
+| `t_teacher` / `t_student` | 教师、学生档案，含教工号 `t_no` / 学号 `s_no`（即登录账号） |
 | `t_course` | 课程，`tid` 关联授课教师 |
 | `t_sc` | 选课与成绩，联合主键 `(sid, cid)` |
 | `t_log` | 操作日志，AOP 写入 |
@@ -85,6 +85,19 @@ flowchart LR
 
 密码是 `MD5(明文 + salt)`，盐存在 `t_user.salt` 里，每个用户不一样，所以同一个密码在库里密文也不同。
 
+### 账号规则
+
+- **登录账号 = 学号（学生）/ 教工号（教师）**，管理员账号固定为 `admin`；
+- 新增学生 / 教师时自动开通对应账号，初始密码统一 `123456`，但每个账号独立生成盐，库里的密文互不相同；
+- 账号与业务身份绑定：`t_user.ref_id` 指向学生 `sid` 或教师 `tid`，所以"我的选课""我的成绩单"能自动落到本人数据；
+- 改学号 / 教工号时，登录账号同步更新；删除学生 / 教师时，对应账号一并删除，不会留下无主账号；
+- 用户登录后可在右上角「修改密码」自助改密，校验原密码并换新盐，改完强制重新登录，下次只能用新密码；
+- 系统不再开放自助注册，账号统一由管理员在「用户管理」开通或重置：页面上有「新增用户」表单，选学生/教师/管理员三种类型，学生和教师会同步建好档案并开号，管理员则是独立账号；
+- 升级已有库：应用启动时自动完成表结构升级、清理无主账号、批量开通账号（`AccountDataMigration`），也可手工执行 `sql/migrate_user_account.sql`；
+- 迁移还会顺手对齐老库的表结构：补 `t_teacher.t_sex`、`t_course` 的上课时间三列（老库缺这几列时"新增教师"会直接报 Unknown column，选课时间冲突检测也不生效），并按初始脚本回填 15 门课的上课时间。
+
+演示账号：管理员 `admin` / `123456`，学生 `20240001` / `123456`，教师 `T2024001` / `123456`。
+
 ## 目录
 
 ```
@@ -93,6 +106,7 @@ CourseHub
 ├── 启动.bat                              # 一键启动，Windows
 ├── run.sh                                # 一键启动，Linux / macOS / WSL
 ├── sql/course_sys.sql                    # 建库建表 + 初始数据
+├── sql/migrate_user_account.sql           # 账号体系升级脚本（应用启动时自动执行，可选手工跑）
 ├── docs/                                 # 数据库、鉴权流程、设计模式、并发实验、产品文档
 └── src/main/
     ├── java/jhx/design/springboot/
@@ -104,12 +118,12 @@ CourseHub
     │   ├── filter/                       # AccessLogFilter
     │   ├── util/                         # ExcelUtil、MD5Util、RedisCache
     │   └── experiment/                   # RedisCacheDemo、RedisGuardDemo、concurrency/ConcurrencyDemo
-    ├── test/java/                        # 14 条 JUnit 5 测试
+    ├── test/java/                        # 24 条 JUnit 5 测试
     └── resources/
         ├── application.yml
         ├── mapper/                       # MyBatis XML
         ├── static/                       # jQuery、ECharts、zTree
-        └── templates/                    # Thymeleaf 页面，20 个
+        └── templates/                    # Thymeleaf 页面，24 个
 ```
 
 ## 接口
@@ -118,7 +132,10 @@ CourseHub
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET / POST | `/login`、`/register` | 登录、注册 |
+| GET / POST | `/login` | 登录（学号/教工号 + 密码） |
+| GET / POST | `/account/changePassword` | 本人修改密码 |
+| POST | `/user/add` | 新增用户（学生/教师建档并开号，管理员建独立账号） |
+| POST | `/user/openAccount`、`/user/resetPassword` | 管理员为师生开通账号、重置密码 |
 | GET | `/captcha` | 图形验证码 |
 | GET | `/home` | 首页 |
 | GET | `/course/list` | 课程分页列表 |
@@ -140,7 +157,8 @@ CourseHub
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
-- [src/test/java/](src/test/java/)：JUnit 5 测试 14 条，覆盖 MD5 工具类与菜单权限过滤（`mvn test`，依赖已在 pom 中）
+- [src/test/java/](src/test/java/)：JUnit 5 测试 24 条，覆盖 MD5 工具类（9 条）、菜单权限过滤（5 条）、账号开通与改密（10 条，`UserServiceImplTest`；`mvn test`，依赖已在 pom 中）
+- [sql/migrate_user_account.sql](sql/migrate_user_account.sql)：手工版账号升级脚本；应用启动时由 `AccountDataMigration` 自动执行同一套幂等升级，一般无需手跑
 
 ## 常见问题
 
@@ -168,6 +186,7 @@ CourseHub
 - 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
+- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发；页面交互靠端到端脚本的接口级断言，没有引入 Selenium 做 UI 自动化。
 - 没做过压力测试。"万级数据分页是毫秒级"是本地试出来的感受，不是测出来的数。索引也只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补。
 
 ## Redis 缓存小实验（选做，零新增依赖）

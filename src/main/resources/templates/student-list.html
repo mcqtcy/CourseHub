@@ -10,15 +10,19 @@
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
     <span class="user-info">
-        欢迎，<span th:text="${session.user.username}">user</span>
+        欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
         <span th:if="${session.user.admin}">（管理员）</span>
         <span th:if="${session.user.teacher}">（教师）</span>
         <span th:if="${session.user.student}">（学生）</span>
     </span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">
     <h3>学生信息管理</h3>
+    <div class="alert alert-err" th:if="${param.err != null and param.err.length > 0}" th:text="${param.err[0]}"></div>
+    <div class="alert alert-ok" th:if="${param.ok != null and param.ok.length > 0}" th:text="${param.ok[0]}"></div>
+    <p class="hint">学号即该学生的登录账号，初始密码 123456，学生登录后可自行修改。</p>
     <form th:action="@{/student/list}" method="get" class="search-form">
         <input type="text" name="sName" th:value="${sName}" placeholder="按姓名搜索">
         <input type="text" name="sMajor" th:value="${sMajor}" placeholder="按专业搜索">
@@ -36,11 +40,12 @@
     <br><br>
     <table>
         <tr>
-            <th>学号</th><th>姓名</th><th>性别</th><th>专业</th>
+            <th>ID</th><th>学号</th><th>姓名</th><th>性别</th><th>专业</th>
             <th th:if="${session.user.admin or session.user.teacher}">操作</th>
         </tr>
         <tr th:each="stu : ${page.list}">
             <td th:text="${stu.sid}"></td>
+            <td th:text="${stu.sNo}"></td>
             <td th:text="${stu.sName}"></td>
             <td th:text="${stu.sGender}"></td>
             <td th:text="${stu.sMajor}"></td>

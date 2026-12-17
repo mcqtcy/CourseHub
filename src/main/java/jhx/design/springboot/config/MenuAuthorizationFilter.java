@@ -26,6 +26,10 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
         if (subject.hasRole("admin")) {
             return true;
         }
+        // 账号自助服务（修改自己的密码）：所有登录用户可用
+        if (uri.startsWith("/account/")) {
+            return true;
+        }
         // 用户管理、日志中心：仅管理员可见可用
         if (uri.startsWith("/user/") || uri.startsWith("/log/")) {
             return false;

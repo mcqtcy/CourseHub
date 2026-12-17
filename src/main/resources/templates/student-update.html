@@ -9,14 +9,21 @@
 <div class="nav">
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span class="user-info">欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span></span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">
     <h3>修改学生</h3>
+    <p class="hint">学号即登录账号，修改后该学生的登录账号会同步更新。</p>
     <form th:action="@{/student/update}" method="post">
         <div class="form-item">
-            <label>学号</label>
+            <label>ID</label>
             <input type="number" name="sid" th:value="${student.sid}" readonly>
+        </div>
+        <div class="form-item">
+            <label>学号</label>
+            <input type="text" name="sNo" th:value="${student.sNo}" required>
         </div>
         <div class="form-item">
             <label>姓名</label>

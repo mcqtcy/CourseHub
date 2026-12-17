@@ -10,15 +10,19 @@
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
     <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
-        欢迎，<span th:text="${session.user.username}">user</span>
+        欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
         <span th:if="${session.user.admin}">（管理员）</span>
         <span th:if="${session.user.teacher}">（教师）</span>
         <span th:if="${session.user.student}">（学生）</span>
     </span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">
     <h3>教师信息管理</h3>
+    <div class="alert alert-err" th:if="${param.err != null and param.err.length > 0}" th:text="${param.err[0]}"></div>
+    <div class="alert alert-ok" th:if="${param.ok != null and param.ok.length > 0}" th:text="${param.ok[0]}"></div>
+    <p class="hint">教工号即该教师的登录账号，初始密码 123456，教师登录后可自行修改。</p>
     <form th:action="@{/teacher/list}" method="get" class="search-form">
         <input type="text" name="tName" th:value="${tName}" placeholder="按姓名搜索">
         <input type="text" name="tDept" th:value="${tDept}" placeholder="按部门搜索">
@@ -36,7 +40,8 @@
     <br><br>
     <table>
         <tr>
-            <th>教师编号</th>
+            <th>ID</th>
+            <th>教工号</th>
             <th>姓名</th>
             <th>性别</th>
             <th>年龄</th>
@@ -46,6 +51,7 @@
         </tr>
         <tr th:each="t : ${page.list}">
             <td th:text="${t.tid}"></td>
+            <td th:text="${t.tNo}"></td>
             <td th:text="${t.tname}"></td>
             <td th:text="${t.tsex}"></td>
             <td th:text="${t.tage}"></td>

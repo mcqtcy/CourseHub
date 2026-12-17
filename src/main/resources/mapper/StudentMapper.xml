@@ -4,13 +4,14 @@
 <mapper namespace="jhx.design.springboot.mapper.StudentMapper">
     <resultMap id="StudentMap" type="jhx.design.springboot.entity.Student">
         <id column="sid" property="sid"/>
+        <result column="s_no" property="sNo"/>
         <result column="s_name" property="sName"/>
         <result column="s_gender" property="sGender"/>
         <result column="s_major" property="sMajor"/>
     </resultMap>
 
     <select id="findAll" resultMap="StudentMap">
-        select * from t_student
+        select * from t_student order by sid
     </select>
     <select id="findPageList" resultMap="StudentMap">
         select * from t_student
@@ -27,20 +28,33 @@
     <select id="findById" resultMap="StudentMap" parameterType="int">
         select * from t_student where sid = #{sid}
     </select>
-    <insert id="add" parameterType="jhx.design.springboot.entity.Student">
-        insert into t_student(s_name,s_gender,s_major)
-        values(#{sName},#{sGender},#{sMajor})
+    <select id="findBySNo" resultMap="StudentMap">
+        select * from t_student where s_no = #{sNo} limit 1
+    </select>
+    <select id="findWithoutAccount" resultMap="StudentMap">
+        select s.* from t_student s
+        left join t_user u on u.ref_id = s.sid and u.role = 0
+        where u.id is null
+        order by s.sid
+    </select>
+    <insert id="add" parameterType="jhx.design.springboot.entity.Student"
+            useGeneratedKeys="true" keyProperty="sid">
+        insert into t_student(s_no,s_name,s_gender,s_major)
+        values(#{sNo},#{sName},#{sGender},#{sMajor})
     </insert>
     <insert id="batchAdd">
-        insert into t_student(s_name, s_gender, s_major) values
+        insert into t_student(s_no, s_name, s_gender, s_major) values
         <foreach collection="list" item="s" separator=",">
-            (#{s.sName}, #{s.sGender}, #{s.sMajor})
+            (#{s.sNo}, #{s.sName}, #{s.sGender}, #{s.sMajor})
         </foreach>
     </insert>
     <update id="update" parameterType="jhx.design.springboot.entity.Student">
         update t_student
-        set s_name=#{sName}, s_gender=#{sGender}, s_major=#{sMajor}
+        set s_no=#{sNo}, s_name=#{sName}, s_gender=#{sGender}, s_major=#{sMajor}
         where sid=#{sid}
+    </update>
+    <update id="updateSno">
+        update t_student set s_no = #{sNo} where sid = #{sid}
     </update>
     <delete id="delete" parameterType="int">
         delete from t_student where sid=#{sid}

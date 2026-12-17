@@ -9,55 +9,63 @@
 <div class="nav">
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
-    <span style="float:right;margin-right:15px;color:#e8eaed;font-size:13px;line-height:26px;">
-        欢迎，<span th:text="${session.user.username}">user</span>
-        <span th:if="${session.user.admin}">（管理员）</span>
-        <span th:if="${session.user.teacher}">（教师）</span>
-        <span th:if="${session.user.student}">（学生）</span>
-    </span>
+    <span class="user-info">欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span></span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">
     <h3>用户管理</h3>
+    <div class="alert alert-info">
+        登录账号 = 学生<b>学号</b> / 教师<b>教工号</b>，每个账号一个独立密码，初始密码 <b th:text="${defaultPassword}">123456</b>；
+        用户登录后可在右上角「修改密码」自行修改，修改后下次只能用新密码登录。
+    </div>
+    <div class="alert alert-err" th:if="${param.err != null and param.err.length > 0}" th:text="${param.err[0]}"></div>
+    <div class="alert alert-ok" th:if="${param.ok != null and param.ok.length > 0}" th:text="${param.ok[0]}"></div>
     <form class="search" th:action="@{/user/list}" method="get">
-        <input type="text" name="keyword" th:value="${keyword}" placeholder="输入用户名">
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="输入学号/教工号或姓名">
         <button type="submit">搜索</button>
     </form>
-    <form class="search" th:action="@{/user/add}" method="post" th:if="${session.user.admin}">
-        <input type="text" name="username" placeholder="新用户名" required>
-        <select name="role">
+    <form class="search" th:action="@{/user/add}" method="post" th:if="${session.user.admin}" id="addUserForm">
+        <select name="role" id="roleSel" onchange="syncRoleFields()">
             <option value="0">学生</option>
             <option value="2">教师</option>
             <option value="1">管理员</option>
         </select>
+        <input type="text" name="name" id="fName" placeholder="姓名" required>
+        <input type="text" name="no" id="fNo" placeholder="学号（留空自动生成）">
+        <input type="text" name="extra" id="fExtra" placeholder="专业">
         <button type="submit">新增用户</button>
-        <span style="color:#999;font-size:12px;">初始密码 123456</span>
+        <span style="color:#999;font-size:12px;">初始密码 <b th:text="${defaultPassword}">123456</b>，
+            学生账号=学号、教师账号=教工号，保存后自动开通</span>
     </form>
     <a th:href="@{/user/export}" th:if="${session.user.admin}" class="btn btn-export">导出Excel</a>
-    <form th:action="@{/user/import}" th:if="${session.user.admin}" method="post"
-          enctype="multipart/form-data" class="import-box">
-        <input type="file" name="file" accept=".xlsx,.xls" required>
-        <button type="submit">导入Excel</button>
-    </form>
     <table>
         <tr>
             <th>ID</th>
-            <th>用户名</th>
+            <th>账号（学号/教工号）</th>
+            <th>姓名</th>
             <th>角色</th>
+            <th>关联身份</th>
             <th th:if="${session.user.admin}">操作</th>
         </tr>
         <tr th:each="u : ${page.list}">
             <td th:text="${u.id}"></td>
             <td th:text="${u.username}"></td>
+            <td th:text="${u.realName != null and u.realName != '' ? u.realName : '-'}"></td>
             <td>
-                <select th:data-uid="${u.id}" th:data-name="${u.username}" th:data-role="${u.role}" onchange="confirmRole(this)">
+                <select th:data-uid="${u.id}" th:data-name="${u.username}" th:data-role="${u.role}"
+                        th:disabled="${u.refId != null}"
+                        th:title="${u.refId != null ? '该账号已绑定' + (u.role == 2 ? '教师' : '学生') + '身份，角色不可更改' : '切换角色'}"
+                        onchange="confirmRole(this)">
                     <option value="0" th:selected="${u.role == 0}">学生</option>
                     <option value="2" th:selected="${u.role == 2}">教师</option>
                     <option value="1" th:selected="${u.role == 1}">管理员</option>
                 </select>
             </td>
+            <td th:text="${u.refId == null ? '管理员账号' : (u.role == 2 ? '教师 #' + u.refId : '学生 #' + u.refId)}"></td>
             <td class="op" th:if="${session.user.admin}">
                 <a th:data-uid="${u.id}" th:data-username="${u.username}" onclick="openMenusOf(this)">分配权限</a>
+                <a th:data-uid="${u.id}" th:data-name="${u.username}" onclick="resetPwd(this)">重置密码</a>
                 <a th:href="@{/user/delete(uid=${u.id})}" onclick="return confirm('确定删除该用户？')">删除</a>
             </td>
         </tr>
@@ -79,6 +87,37 @@
         <a th:href="@{/user/list(pageNum=${page.pages},pageSize=${page.pageSize},keyword=${keyword})}"
            th:if="${page.hasNextPage}">末页</a>
     </div>
+
+    <!-- 待开通账号：师生已存在但还没有登录账号时，可在这里补开 -->
+    <div th:if="${session.user.admin}">
+        <h3>待开通账号</h3>
+        <p class="hint">新增学生/教师时会自动开通账号（账号=学号/教工号，初始密码 <b th:text="${defaultPassword}">123456</b>）；
+            下面列出还没开通账号的师生，可手动补开。</p>
+        <div th:if="${#lists.isEmpty(studentsWithoutAccount) and #lists.isEmpty(teachersWithoutAccount)}"
+             class="alert alert-ok">所有学生和教师都已有登录账号。</div>
+        <table th:if="${!#lists.isEmpty(studentsWithoutAccount)}">
+            <tr><th>学号</th><th>姓名</th><th>性别</th><th>专业</th><th>操作</th></tr>
+            <tr th:each="s : ${studentsWithoutAccount}">
+                <td th:text="${s.sNo}"></td>
+                <td th:text="${s.sName}"></td>
+                <td th:text="${s.sGender}"></td>
+                <td th:text="${s.sMajor}"></td>
+                <td><a th:data-refid="${s.sid}" th:data-name="${s.sName}" th:data-no="${s.sNo}"
+                       data-role="0" onclick="openAccount(this)">开通账号</a></td>
+            </tr>
+        </table>
+        <table th:if="${!#lists.isEmpty(teachersWithoutAccount)}">
+            <tr><th>教工号</th><th>姓名</th><th>性别</th><th>院系</th><th>操作</th></tr>
+            <tr th:each="t : ${teachersWithoutAccount}">
+                <td th:text="${t.tNo}"></td>
+                <td th:text="${t.tname}"></td>
+                <td th:text="${t.tsex}"></td>
+                <td th:text="${t.tdept}"></td>
+                <td><a th:data-refid="${t.tid}" th:data-name="${t.tname}" th:data-no="${t.tNo}"
+                       data-role="2" onclick="openAccount(this)">开通账号</a></td>
+            </tr>
+        </table>
+    </div>
 </div>
 <div class="mask" id="mask"></div>
 <div class="modal" id="modal">
@@ -92,6 +131,24 @@
 </div>
 
 <script>
+    // 新增用户表单：按角色切换"编号"和"附加信息"的含义
+    function syncRoleFields() {
+        var role = document.getElementById("roleSel").value;
+        var no = document.getElementById("fNo");
+        var extra = document.getElementById("fExtra");
+        if (role === "2") {
+            no.placeholder = "教工号（留空自动生成）";
+            extra.placeholder = "院系";
+        } else if (role === "1") {
+            no.placeholder = "登录账号（留空自动生成 admin2…）";
+            extra.placeholder = "部门（可空）";
+        } else {
+            no.placeholder = "学号（留空自动生成）";
+            extra.placeholder = "专业";
+        }
+    }
+    document.addEventListener("DOMContentLoaded", syncRoleFields);
+
     // 菜单权限树：原生 checkbox 渲染，不依赖 zTree（模态框里 zTree 曾渲染为空）
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -167,7 +224,7 @@
     function confirmRole(sel) {
         var role = Number(sel.value);
         var label = role === 1 ? '管理员' : (role === 2 ? '教师' : '学生');
-        if (!confirm('确定把用户「' + sel.dataset.name + '」改为' + label + '？')) {
+        if (!confirm('确定把账号「' + sel.dataset.name + '」改为' + label + '？')) {
             sel.value = sel.dataset.role;   // 取消时还原
             return;
         }
@@ -180,10 +237,53 @@
         xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
         xhr.onreadystatechange = function () {
             if (xhr.readyState == 4 && xhr.status == 200) {
+                var res = JSON.parse(xhr.responseText);
+                if (res.code !== 200) {
+                    alert(res.msg);
+                }
                 location.reload();
             }
         };
         xhr.send("id=" + id + "&role=" + role);
+    }
+
+    // 管理员重置密码：恢复为初始密码
+    function resetPwd(el) {
+        if (!confirm('确定把账号「' + el.dataset.name + '」的密码重置为初始密码？')) {
+            return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "/user/resetPassword", true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState == 4 && xhr.status == 200) {
+                var res = JSON.parse(xhr.responseText);
+                alert(res.msg);
+            }
+        };
+        xhr.send("id=" + el.dataset.uid);
+    }
+
+    // 给已有师生补开登录账号
+    function openAccount(el) {
+        var role = el.dataset.role;
+        var label = role === '2' ? '教工号' : '学号';
+        if (!confirm('为「' + el.dataset.name + '」开通账号？账号即' + label + '：' + el.dataset.no)) {
+            return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "/user/openAccount", true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState == 4 && xhr.status == 200) {
+                var res = JSON.parse(xhr.responseText);
+                alert(res.msg);
+                if (res.code === 200) {
+                    location.reload();
+                }
+            }
+        };
+        xhr.send("role=" + role + "&refId=" + el.dataset.refid);
     }
 </script>
 </body>

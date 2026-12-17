@@ -18,8 +18,6 @@ h3{border-left:4px solid var(--primary);padding-left:10px;font-size:17px;margin-
 .nav a{color:#e8eaed;margin-right:6px;padding:4px 8px;border-radius:5px;font-size:13.5px;transition:background .15s}
 .nav a:hover{background:rgba(255,255,255,.12);color:#fff}
 .nav>span{color:#b8bcc4;font-size:12.5px;margin-left:auto}
-.nav>a[style*="float:right"]{margin-left:auto}
-.nav>span[style*="float:right"]+a[style*="float:right"]{margin-left:6px}
 
 /* 首页顶栏 */
 .top-bar{background:var(--nav-bg);padding:13px 30px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
@@ -164,6 +162,16 @@ body:has(.login-box),body:has(.register-box){
 .user-info{color:var(--text-2)}
 .user-info b{color:var(--text)}
 .ztree{font-size:13.5px}
+
+/* 账号提示（姓名 + 学号/教工号） */
+.account-tip{opacity:.72;font-size:12px;margin-left:4px}
+
+/* 提示条 */
+.alert{padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;font-size:13px;line-height:1.6}
+.alert-err{background:#fef0f0;color:var(--danger);border:1px solid #fde2e2}
+.alert-ok{background:#f0f9eb;color:var(--success);border:1px solid #e1f3d8}
+.alert-info{background:var(--primary-soft);color:var(--primary);border:1px solid #d9ecff}
+.hint{color:var(--muted);font-size:12.5px;margin:-6px 0 14px}
 
 /* 响应式 */
 @media(max-width:720px){

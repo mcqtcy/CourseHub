@@ -4,37 +4,58 @@
 <mapper namespace="jhx.design.springboot.mapper.UserMapper">
 
     <select id="findByUsername" resultType="jhx.design.springboot.entity.User">
-        select id, username, password, salt, role, ref_id as refId
+        select id, username, password, salt, role, ref_id as refId, real_name as realName
         from t_user
         where username = #{username}
     </select>
 
     <select id="findById" resultType="jhx.design.springboot.entity.User">
-        select id, username, role, ref_id as refId from t_user where id = #{id}
+        select id, username, password, salt, role, ref_id as refId, real_name as realName
+        from t_user where id = #{id}
+    </select>
+
+    <select id="findByRefId" resultType="jhx.design.springboot.entity.User">
+        select id, username, password, salt, role, ref_id as refId, real_name as realName
+        from t_user
+        where role = #{role} and ref_id = #{refId}
+        limit 1
     </select>
 
     <insert id="insert" parameterType="jhx.design.springboot.entity.User"
             useGeneratedKeys="true" keyProperty="id">
-        insert into t_user(username, password, salt, role)
-        values(#{username}, #{password}, #{salt}, #{role})
+        insert into t_user(username, password, salt, role, ref_id, real_name)
+        values(#{username}, #{password}, #{salt}, #{role}, #{refId}, #{realName})
     </insert>
 
     <select id="findPageList" resultType="jhx.design.springboot.entity.User">
-        select id, username, salt, role from t_user
+        select id, username, salt, role, ref_id as refId, real_name as realName from t_user
         <where>
             <if test="keyword != null and keyword != ''">
-                and username like concat('%', #{keyword}, '%')
+                and (username like concat('%', #{keyword}, '%')
+                     or real_name like concat('%', #{keyword}, '%'))
             </if>
         </where>
         order by id
     </select>
 
     <select id="findAll" resultType="jhx.design.springboot.entity.User">
-        select id, username, role from t_user order by id
+        select id, username, role, ref_id as refId, real_name as realName from t_user order by id
     </select>
 
     <update id="updateRole">
         update t_user set role = #{role} where id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        update t_user set password = #{password}, salt = #{salt} where id = #{id}
+    </update>
+
+    <update id="updateUsername">
+        update t_user set username = #{username} where id = #{id}
+    </update>
+
+    <update id="updateRealName">
+        update t_user set real_name = #{realName} where id = #{id}
     </update>
 
     <delete id="delete">

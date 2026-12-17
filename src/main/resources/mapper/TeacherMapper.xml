@@ -5,6 +5,7 @@
 
     <resultMap id="TeacherMap" type="jhx.design.springboot.entity.Teacher">
         <id column="tid" property="tid"/>
+        <result column="t_no" property="tNo"/>
         <result column="t_name" property="tname"/>
         <result column="t_sex" property="tsex"/>
         <result column="t_age" property="tage"/>
@@ -13,7 +14,7 @@
     </resultMap>
 
     <select id="findAll" resultMap="TeacherMap">
-        select * from t_teacher
+        select * from t_teacher order by tid
     </select>
     <select id="findPageList" resultMap="TeacherMap">
         select * from t_teacher
@@ -30,20 +31,33 @@
     <select id="findById" resultMap="TeacherMap" parameterType="int">
         select * from t_teacher where tid = #{tid}
     </select>
-    <insert id="add" parameterType="jhx.design.springboot.entity.Teacher">
-        insert into t_teacher(t_name,t_sex,t_age,t_phone,t_dept)
-        values(#{tname},#{tsex},#{tage},#{tphone},#{tdept})
+    <select id="findByTNo" resultMap="TeacherMap">
+        select * from t_teacher where t_no = #{tNo} limit 1
+    </select>
+    <select id="findWithoutAccount" resultMap="TeacherMap">
+        select t.* from t_teacher t
+        left join t_user u on u.ref_id = t.tid and u.role = 2
+        where u.id is null
+        order by t.tid
+    </select>
+    <insert id="add" parameterType="jhx.design.springboot.entity.Teacher"
+            useGeneratedKeys="true" keyProperty="tid">
+        insert into t_teacher(t_no,t_name,t_sex,t_age,t_phone,t_dept)
+        values(#{tNo},#{tname},#{tsex},#{tage},#{tphone},#{tdept})
     </insert>
     <insert id="batchAdd">
-        insert into t_teacher(t_name, t_sex, t_age, t_phone, t_dept) values
+        insert into t_teacher(t_no, t_name, t_sex, t_age, t_phone, t_dept) values
         <foreach collection="list" item="t" separator=",">
-            (#{t.tname}, #{t.tsex}, #{t.tage}, #{t.tphone}, #{t.tdept})
+            (#{t.tNo}, #{t.tname}, #{t.tsex}, #{t.tage}, #{t.tphone}, #{t.tdept})
         </foreach>
     </insert>
     <update id="update" parameterType="jhx.design.springboot.entity.Teacher">
         update t_teacher
-        set t_name=#{tname},t_sex=#{tsex},t_age=#{tage},t_phone=#{tphone},t_dept=#{tdept}
+        set t_no=#{tNo}, t_name=#{tname}, t_sex=#{tsex}, t_age=#{tage}, t_phone=#{tphone}, t_dept=#{tdept}
         where tid=#{tid}
+    </update>
+    <update id="updateTno">
+        update t_teacher set t_no = #{tNo} where tid = #{tid}
     </update>
     <delete id="delete" parameterType="int">
         delete from t_teacher where tid=#{tid}

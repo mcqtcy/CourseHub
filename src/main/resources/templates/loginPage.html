@@ -9,8 +9,8 @@
 <div class="login-box">
     <h3>课程管理系统</h3>
     <div class="form-item">
-        <label>用户名</label>
-        <input type="text" id="username" placeholder="请输入用户名" required>
+        <label>学号 / 教工号</label>
+        <input type="text" id="username" placeholder="学生填学号，教师填教工号" required>
     </div>
     <div class="form-item">
         <label>密码</label>
@@ -26,7 +26,7 @@
     <button type="button" class="btn-login" onclick="doLogin()" id="btnLogin">登 录</button>
     <div class="msg" id="msg"></div>
     <div class="switch-link">
-        还没有账号？<a href="/register">立即注册</a>
+        账号由管理员按学号/教工号统一开通，初始密码 123456，登录后可自行修改
     </div>
 </div>
 
@@ -42,7 +42,7 @@ function doLogin() {
     var btn = document.getElementById("btnLogin");
 
     if (!username || !password) {
-        msgDiv.textContent = "请输入用户名和密码";
+        msgDiv.textContent = "请输入学号/教工号和密码";
         return;
     }
     if (!captcha) {
@@ -90,6 +90,15 @@ function doLogin() {
 document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") doLogin();
 });
+
+// 刚改完密码回来时给出提示
+(function () {
+    if (location.search.indexOf("pwdChanged=1") >= 0) {
+        var msgDiv = document.getElementById("msg");
+        msgDiv.style.color = "#27ae60";
+        msgDiv.textContent = "密码修改成功，请用新密码登录";
+    }
+})();
 </script>
 </body>
 </html>

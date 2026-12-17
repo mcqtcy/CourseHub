@@ -9,11 +9,18 @@
 <div class="nav">
     <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
        th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span class="user-info">欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span></span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
     <a th:href="@{/logout}" style="float:right">退出登录</a>
 </div>
 <div class="container">
     <h3>新增学生</h3>
+    <p class="hint">学号就是该学生的登录账号，留空则自动生成（2024 + 4 位序号）；保存后自动开通账号，初始密码 123456。</p>
     <form th:action="@{/student/add}" method="post">
+        <div class="form-item">
+            <label>学号</label>
+            <input type="text" name="sNo" placeholder="留空自动生成，例如 20240031">
+        </div>
         <div class="form-item">
             <label>姓名</label>
             <input type="text" name="sName" required>
