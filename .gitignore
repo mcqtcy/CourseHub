@@ -25,5 +25,10 @@ desktop.ini
 *.log
 logs/
 
+# ---- Python 测试（pytest / Playwright） ----
+__pycache__/
+*.pyc
+.pytest_cache/
+
 # ---- 本地配置（含密码，勿提交） ----
 src/main/resources/application-local.yml

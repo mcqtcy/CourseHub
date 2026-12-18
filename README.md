@@ -110,7 +110,9 @@ CourseHub
 ├── run.sh                                # 一键启动，Linux / macOS / WSL
 ├── sql/course_sys.sql                    # 建库建表 + 初始数据
 ├── sql/migrate_user_account.sql           # 账号体系升级脚本（应用启动时自动执行，可选手工跑）
-├── docs/                                 # 数据库、鉴权流程、设计模式、并发实验、产品文档
+├── docs/                                 # 数据库、鉴权流程、设计模式、并发实验、产品文档；testing/ 与 api/ 为测试资产与接口说明
+├── tests/ui/                             # Playwright UI 自动化 9 条
+├── tests/api/                            # pytest + requests 接口自动化 13 条
 └── src/main/
     ├── java/jhx/design/springboot/
     │   ├── DesignApplication.java
@@ -121,7 +123,7 @@ CourseHub
     │   ├── filter/                       # AccessLogFilter
     │   ├── util/                         # ExcelUtil、MD5Util、RedisCache
     │   └── experiment/                   # RedisCacheDemo、RedisGuardDemo、concurrency/ConcurrencyDemo
-    ├── test/java/                        # 24 条 JUnit 5 测试
+    ├── test/java/                        # 32 条 JUnit 5 测试
     └── resources/
         ├── application.yml
         ├── mapper/                       # MyBatis XML
@@ -161,8 +163,31 @@ CourseHub
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
-- [src/test/java/](src/test/java/)：JUnit 5 测试 27 条，覆盖 MD5 工具类（9 条）、菜单权限过滤（5 条）、账号开通与改密（10 条，`UserServiceImplTest`）、选课人数统计转换（3 条，`CourseControllerEnrollmentTest`；`mvn test`，依赖已在 pom 中）
+- [src/test/java/](src/test/java/)：JUnit 5 测试 32 条，覆盖 MD5 工具类（9 条）、菜单权限过滤（5 条）、账号开通与改密（10 条，`UserServiceImplTest`）、选课人数统计转换（3 条，`CourseControllerEnrollmentTest`）、选课时间冲突（5 条，`CourseTimeConflictTest`；`mvn test`，依赖已在 pom 中）
 - [sql/migrate_user_account.sql](sql/migrate_user_account.sql)：手工版账号升级脚本；应用启动时由 `AccountDataMigration` 自动执行同一套幂等升级，一般无需手跑
+- [tests/ui/](tests/ui/)：Playwright + pytest UI 自动化 9 条，覆盖登录校验、学生选课/时间冲突/退课、越权访问、教师成绩查询、改密校验、管理员操作日志；失败自动截图，详见 [tests/ui/README.md](tests/ui/README.md)
+- [tests/api/](tests/api/)：pytest + requests 接口自动化 13 条，覆盖认证/权限、选课冲突与退课、重复选课、教师越权拦截、2 条并发选课用例；详见 [tests/api/README.md](tests/api/README.md)
+- [docs/testing/](docs/testing/)：测试计划、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告
+- [docs/api/auth-and-enrollment.md](docs/api/auth-and-enrollment.md)：登录、权限、选课/退课、教师批量录入接口与错误码说明
+
+### 接口与 UI 自动化测试
+
+```bash
+# 1. 启动独立测试实例（关闭验证码，避免污染 8080 日常实例）
+CAPTCHA_ENABLED=false mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+
+# 2. 安装依赖并执行（Windows UI 默认系统 Edge；Linux/CI 用自带 Chromium）
+pip install -r tests/api/requirements.txt -r tests/ui/requirements.txt
+set COURSEHUB_BASE_URL=http://127.0.0.1:8081
+pytest tests/api -v
+pytest tests/ui -v
+```
+
+测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 54 条（JUnit 32 + 接口 13 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
+
+选课并发一致性：`ScoreServiceImpl.enroll/drop` 在 `@Transactional` 内先 `lockStudentForUpdate` 锁定学生行，同一学生选课/退课串行执行；`enroll` 捕获 `DuplicateKeyException`，并发重复提交返回统一业务错误 JSON。接口自动化包含 5 线程重复选课（仅 1 次成功）与 2 线程并发选冲突课程（仅 1 门成功、另 1 个返回 409）两条用例。
+
+UI 用例发现并修复了选课时间冲突检测失效问题：`ScoreMapper.findSelectedCourses` 之前未查询 `day_of_week/start_section/end_section`，导致 `Course.hasTimeConflict` 恒返回 `false`；已在映射 SQL 中补齐这三列并复测通过。
 
 ## 常见问题
 
@@ -190,7 +215,7 @@ CourseHub
 - 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
-- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发；页面交互靠端到端脚本的接口级断言，没有引入 Selenium 做 UI 自动化。
+- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发。UI 自动化已用 Playwright 补齐 9 条（未引入 Selenium），接口自动化 13 条含并发选课用例；未做课程容量/超卖与性能压测。
 - 没做过压力测试。"万级数据分页是毫秒级"是本地试出来的感受，不是测出来的数。索引也只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补。
 
 ## Redis 缓存小实验（选做，零新增依赖）

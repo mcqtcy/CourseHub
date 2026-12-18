@@ -18,5 +18,72 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: 编译并跑单元测试（24 条 JUnit 5，不依赖 MySQL）
+      - name: 编译并跑单元测试（32 条 JUnit 5，不依赖 MySQL）
         run: mvn -B -q test
+
+      - name: 编译可执行 jar
+        run: mvn -B -q -DskipTests package
+
+  api-and-ui-e2e:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: 初始化 MySQL 测试库
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mysql-client
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot < sql/course_sys.sql
+
+      - name: 构建并启动测试实例（8081，关闭验证码）
+        run: |
+          mvn -B -q -DskipTests package
+          nohup java -jar target/kcsj-0.0.1-SNAPSHOT.jar \
+            --server.port=8081 --coursehub.captcha.enabled=false \
+            --spring.datasource.url='jdbc:mysql://127.0.0.1:3306/course_sys?characterEncoding=utf8&useUnicode=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai' \
+            > app.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8081/login; then
+              echo "CourseHub 8081 is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "CourseHub failed to start"; tail -n 120 app.log; exit 1
+
+      - name: 安装 Python 测试依赖与 Chromium
+        run: |
+          python -m pip install -q -r tests/api/requirements.txt -r tests/ui/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: 接口自动化测试（pytest + requests，13 条）
+        env:
+          COURSEHUB_BASE_URL: http://127.0.0.1:8081
+        run: python -m pytest tests/api -v --tb=short
+
+      - name: UI 自动化测试（Playwright，9 条）
+        env:
+          COURSEHUB_BASE_URL: http://127.0.0.1:8081
+        run: python -m pytest tests/ui -v --tb=short
