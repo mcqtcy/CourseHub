@@ -45,3 +45,8 @@ pagehelper:
   reasonable: true
   support-methods-arguments: true
   params: count=countSql
+
+# 验证码默认开启；仅本地 UI 自动化测试实例用 CAPTCHA_ENABLED=false 关闭
+coursehub:
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:true}

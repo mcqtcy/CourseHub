@@ -2,6 +2,7 @@ package jhx.design.springboot.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +22,14 @@ public class CaptchaController {
     private static final int HEIGHT = 40;
     private static final int CODE_COUNT = 4;
     private static final String CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+    /** 默认开启；UI 自动化测试实例可通过 CAPTCHA_ENABLED=false 关闭，生产不受影响。 */
+    private static boolean enabled = true;
+
+    @Value("${coursehub.captcha.enabled:true}")
+    public void setEnabled(boolean value) {
+        enabled = value;
+    }
 
     @GetMapping
     public void generate(HttpServletResponse response, HttpSession session) throws IOException {
@@ -72,6 +81,7 @@ public class CaptchaController {
     }
 
     public static boolean verify(String input, HttpSession session) {
+        if (!enabled) return true;
         if (input == null) return false;
         Object stored = session.getAttribute("captcha");
         return stored != null && stored.toString().equalsIgnoreCase(input.trim());
