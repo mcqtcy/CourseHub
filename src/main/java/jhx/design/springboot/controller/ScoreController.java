@@ -33,6 +33,8 @@ public class ScoreController {
     private StudentService studentService;
     @Autowired
     private CourseService courseService;
+    @Autowired
+    private jhx.design.springboot.service.BizConfigService bizConfigService;
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
@@ -89,6 +91,10 @@ public class ScoreController {
         User user = (User) session.getAttribute("user");
         if (user == null || !user.isStudent() || user.getRefId() == null) {
             return result(403, "当前账号未绑定学生信息，无法选课");
+        }
+        // 审批模式（客户化配置开启）：直接选课被拒，引导学生走「我的选课申请」提交申请单
+        if (bizConfigService.approvalRequired()) {
+            return result(409, "当前为审批模式：请到「我的选课申请」提交选课申请，审批通过后自动落选课");
         }
         try {
             boolean ok = scoreService.enroll(user.getRefId(), cid);

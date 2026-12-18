@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.ApprovalLogMapper">
+    <resultMap id="ApprovalLogMap" type="jhx.design.springboot.entity.ApprovalLog">
+        <id column="id" property="id"/>
+        <result column="apply_id" property="applyId"/>
+        <result column="action" property="action"/>
+        <result column="from_status" property="fromStatus"/>
+        <result column="to_status" property="toStatus"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="operator_name" property="operatorName"/>
+        <result column="comment" property="comment"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="jhx.design.springboot.entity.ApprovalLog"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into t_approval_log(apply_id, action, from_status, to_status, operator_id, operator_name, comment)
+        values (#{applyId}, #{action}, #{fromStatus}, #{toStatus}, #{operatorId}, #{operatorName}, #{comment})
+    </insert>
+
+    <select id="findByApplyId" resultMap="ApprovalLogMap">
+        select id, apply_id, action, from_status, to_status, operator_id, operator_name, comment,
+               date_format(create_time, '%Y-%m-%d %H:%i:%s') as create_time
+        from t_approval_log
+        where apply_id = #{applyId}
+        order by id
+    </select>
+</mapper>

@@ -7,11 +7,14 @@ import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Score;
 import jhx.design.springboot.mapper.CourseMapper;
 import jhx.design.springboot.mapper.ScoreMapper;
+import jhx.design.springboot.service.BizConfigService;
+import jhx.design.springboot.util.EnrollPolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -20,6 +23,8 @@ public class ScoreServiceImpl implements ScoreService {
     private ScoreMapper scoreMapper;
     @Autowired
     private CourseMapper courseMapper;
+    @Autowired
+    private BizConfigService bizConfigService;
     @Override
     public List<Score> findAll() { return scoreMapper.findAll(); }
     @Override
@@ -47,10 +52,23 @@ public class ScoreServiceImpl implements ScoreService {
         Course target = courseMapper.findById(cid);
         if (target == null) return false;                                // 课程不存在
         if (scoreMapper.findBySidAndCid(sid, cid) != null) return false; // 已选，防重复
-        // 选课时间冲突检测：与该生已选课程比对星期与节次
-        for (Course selected : scoreMapper.findSelectedCourses(sid)) {
-            if (target.hasTimeConflict(selected)) {
-                throw new IllegalArgumentException("选课时间冲突：与已选课程《" + selected.getCname() + "》上课时间重叠");
+        // 客户化业务规则（t_biz_config，改完即时生效）：时间窗、门数上限、冲突校验开关
+        String windowErr = EnrollPolicy.checkWindow(bizConfigService.windowStart(),
+                bizConfigService.windowEnd(), LocalDateTime.now());
+        if (windowErr != null) {
+            throw new IllegalArgumentException(windowErr);
+        }
+        List<Course> selected = scoreMapper.findSelectedCourses(sid);
+        String maxErr = EnrollPolicy.checkMaxCourses(bizConfigService.maxCourses(), selected.size());
+        if (maxErr != null) {
+            throw new IllegalArgumentException(maxErr);
+        }
+        // 选课时间冲突检测：与该生已选课程比对星期与节次（可由配置关闭）
+        if (bizConfigService.conflictCheckEnabled()) {
+            for (Course sc : selected) {
+                if (target.hasTimeConflict(sc)) {
+                    throw new IllegalArgumentException("选课时间冲突：与已选课程《" + sc.getCname() + "》上课时间重叠");
+                }
             }
         }
         Score sc = new Score();

@@ -62,16 +62,20 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
         return false;
     }
 
-    // 教师可写的教学数据路径（不含用户管理、日志）
+    // 教师可写的教学数据路径（不含用户管理、日志）；选课审批仅这两条精确动作
     private boolean isTeachingWrite(String uri) {
         return uri.startsWith("/student/") || uri.startsWith("/teacher/")
-                || uri.startsWith("/course/") || uri.startsWith("/sc/");
+                || uri.startsWith("/course/") || uri.startsWith("/sc/")
+                || "/enroll/approve".equals(uri) || "/enroll/reject".equals(uri);
     }
 
     // 学生自助服务路径：只允许这几个精确接口，sid 一律由服务端从会话解析
     private boolean isSelfService(String uri) {
         return "/sc/enroll".equals(uri) || "/sc/drop".equals(uri)
-                || "/sc/myCourses".equals(uri) || "/sc/report".equals(uri);
+                || "/sc/myCourses".equals(uri) || "/sc/report".equals(uri)
+                || "/enroll/my".equals(uri) || "/enroll/api/my".equals(uri)
+                || "/enroll/apply".equals(uri) || "/enroll/draft".equals(uri)
+                || "/enroll/submitDraft".equals(uri) || "/enroll/withdraw".equals(uri);
     }
 
     @Override

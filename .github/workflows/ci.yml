@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: 编译并跑单元测试（32 条 JUnit 5，不依赖 MySQL）
+      - name: 编译并跑单元测试（63 条 JUnit 5，不依赖 MySQL）
         run: mvn -B -q test
 
       - name: 编译可执行 jar
@@ -78,7 +78,7 @@ jobs:
           python -m pip install -q -r tests/api/requirements.txt -r tests/ui/requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: 接口自动化测试（pytest + requests，13 条）
+      - name: 接口自动化测试（pytest + requests，23 条）
         env:
           COURSEHUB_BASE_URL: http://127.0.0.1:8081
         run: python -m pytest tests/api -v --tb=short

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>集成对账</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214g)}">
+    <style>
+        .cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+        .stat{background:#fff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 18px;min-width:120px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+        .stat .k{font-size:12.5px;color:#909399}
+        .stat .v{font-size:22px;font-weight:700;color:#303133;margin-top:2px}
+        .st-PENDING{color:#e6a23c}.st-SENT{color:#67c23a}.st-DEAD{color:#f56c6c}
+        .payload{max-width:320px;text-align:left;word-break:break-all;font-size:12px;color:#606266;font-family:Consolas,monospace}
+        .note{color:#909399;font-size:13px;margin-bottom:10px}
+        .ok{color:#67c23a}.bad{color:#f56c6c}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
+    </span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container" style="max-width:1180px">
+    <h3>集成对账（审批结果 → 外部 OA）</h3>
+    <p class="note">
+        审批通过/驳回时与申请单同事务写入 outbox（eventId 为幂等键，同一审批结果只入队一次）；定时任务按 HMAC-SHA256 签名 POST 到外部 OA，
+        2xx 记为 SENT 并回填回执号，408/429/5xx/网络异常指数退避重试，超过上限转 DEAD，可手工重置重试。
+        当前调度：<b th:classappend="${dispatchEnabled} ? 'ok' : 'bad'" th:text="${dispatchEnabled} ? '已启用' : '已关闭（OUTBOX_ENABLED=false）'">状态</b>。
+    </p>
+    <div class="cards">
+        <div class="stat"><div class="k">待投递 PENDING</div><div class="v" th:text="${summary['PENDING']}">0</div></div>
+        <div class="stat"><div class="k">已送达 SENT</div><div class="v" th:text="${summary['SENT']}">0</div></div>
+        <div class="stat"><div class="k">失败 DEAD</div><div class="v" th:text="${summary['DEAD']}">0</div></div>
+        <div class="stat"><div class="k">合计</div><div class="v" th:text="${summary['total']}">0</div></div>
+    </div>
+    <div class="toolbar">
+        <button type="button" class="btn btn-edit" onclick="dispatchNow()">立即投递</button>
+        <button type="button" class="btn btn-export" onclick="location.reload()">刷新</button>
+    </div>
+    <table>
+        <tr>
+            <th>ID</th><th>幂等键 eventId</th><th>事件类型</th><th>状态</th><th>重试</th>
+            <th>下次重试</th><th>HTTP</th><th>回执号</th><th>最后错误</th><th>Payload</th><th>操作</th>
+        </tr>
+        <tr th:each="o : ${items}">
+            <td th:text="${o.id}"></td>
+            <td th:text="${o.eventId}"></td>
+            <td th:text="${o.eventType}"></td>
+            <td><span style="font-weight:600" th:classappend="'st-' + ${o.status}" th:text="${o.status}">状态</span></td>
+            <td th:text="${o.retryCount}"></td>
+            <td th:text="${o.status == 'PENDING'} ? ${o.nextRetryTime} : '—'"></td>
+            <td th:text="${o.lastHttpStatus} ?: '—'"></td>
+            <td th:text="${o.receiptId} ?: '—'"></td>
+            <td th:text="${o.lastError} ?: '—'" style="max-width:180px;word-break:break-all;font-size:12px"></td>
+            <td class="payload" th:text="${o.payload}"></td>
+            <td class="op">
+                <button type="button" class="btn btn-del" th:if="${o.status == 'DEAD'}"
+                        th:attr="data-retry-id=${o.id}" onclick="resetRetry(this)">重置重试</button>
+                <span th:if="${o.status != 'DEAD'}" style="color:#999">—</span>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(items)}">
+            <td colspan="11" style="text-align:center;color:#999">暂无投递记录，先在「选课审批」里通过或驳回一张申请单</td>
+        </tr>
+    </table>
+</div>
+<script>
+function post(url, body, cb) {
+    fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+        body: body || ''
+    }).then(function (r) { return r.json(); }).then(function (res) {
+        alert(res.msg || JSON.stringify(res));
+        if (cb) cb(res);
+    }).catch(function (e) { alert('请求失败：' + e); });
+}
+function dispatchNow() {
+    post('/integration/dispatch', '', function (res) { if (res.code === 200) location.reload(); });
+}
+function resetRetry(btn) {
+    post('/integration/retry', 'id=' + encodeURIComponent(btn.getAttribute('data-retry-id')), function (res) {
+        if (res.code === 200) location.reload();
+    });
+}
+</script>
+</body>
+</html>

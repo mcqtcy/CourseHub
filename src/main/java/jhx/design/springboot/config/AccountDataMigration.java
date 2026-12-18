@@ -60,6 +60,7 @@ public class AccountDataMigration implements ApplicationRunner {
                 return;
             }
             upgradeSchema();
+            upgradeEnrollSchema();
             backfillNumbers();
             syncExistingAccounts();
             removeOrphanAccounts();
@@ -94,6 +95,78 @@ public class AccountDataMigration implements ApplicationRunner {
             {6, 3, 3, 4}, {7, 4, 1, 2}, {8, 4, 3, 4}, {9, 5, 1, 2}, {10, 5, 3, 4},
             {11, 1, 5, 6}, {12, 2, 5, 6}, {13, 3, 5, 6}, {14, 4, 5, 6}, {15, 5, 1, 2}
     };
+
+    /** 选课审批 / 客户化配置 / 集成 outbox 三张表 + 默认配置 + 新菜单，老库启动即幂等补齐。 */
+    private void upgradeEnrollSchema() {
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_biz_config ("
+                + "conf_key VARCHAR(64) PRIMARY KEY,"
+                + "conf_value VARCHAR(200) NOT NULL DEFAULT '',"
+                + "conf_desc VARCHAR(120) DEFAULT NULL,"
+                + "update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)");
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_enroll_apply ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "sid INT NOT NULL, cid INT NOT NULL,"
+                + "reason VARCHAR(200) DEFAULT NULL,"
+                + "status VARCHAR(16) NOT NULL DEFAULT 'PENDING',"
+                + "reviewer_id INT DEFAULT NULL, reviewer_name VARCHAR(30) DEFAULT NULL,"
+                + "review_comment VARCHAR(200) DEFAULT NULL,"
+                + "create_time DATETIME DEFAULT CURRENT_TIMESTAMP,"
+                + "update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+                + "finish_time DATETIME DEFAULT NULL,"
+                + "active_key VARCHAR(40) GENERATED ALWAYS AS ("
+                + "CASE WHEN status IN ('DRAFT','PENDING') THEN CONCAT(sid, '-', cid) ELSE NULL END) STORED,"
+                + "UNIQUE KEY uk_apply_active (active_key),"
+                + "KEY idx_apply_sid (sid), KEY idx_apply_status (status))");
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_approval_log ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "apply_id INT NOT NULL, action VARCHAR(16) NOT NULL,"
+                + "from_status VARCHAR(16) DEFAULT NULL, to_status VARCHAR(16) NOT NULL,"
+                + "operator_id INT DEFAULT NULL, operator_name VARCHAR(30) DEFAULT NULL,"
+                + "comment VARCHAR(200) DEFAULT NULL,"
+                + "create_time DATETIME DEFAULT CURRENT_TIMESTAMP,"
+                + "KEY idx_log_apply (apply_id))");
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_integration_outbox ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "event_id VARCHAR(64) NOT NULL UNIQUE, event_type VARCHAR(40) NOT NULL,"
+                + "payload TEXT NOT NULL,"
+                + "status VARCHAR(16) NOT NULL DEFAULT 'PENDING',"
+                + "retry_count INT NOT NULL DEFAULT 0,"
+                + "next_retry_time DATETIME DEFAULT CURRENT_TIMESTAMP,"
+                + "last_http_status INT DEFAULT NULL, last_error VARCHAR(255) DEFAULT NULL,"
+                + "receipt_id VARCHAR(64) DEFAULT NULL,"
+                + "created_at DATETIME DEFAULT CURRENT_TIMESTAMP,"
+                + "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+                + "KEY idx_outbox_status (status, next_retry_time))");
+        // 默认业务规则：与升级前行为一致（冲突校验开、时间窗不限、门数不限、不强制审批）
+        seedConfig("enroll.conflict_check.enabled", "1", "选课时间冲突校验：1 开启 / 0 关闭");
+        seedConfig("enroll.window.start", "", "选课时间窗开始（yyyy-MM-dd HH:mm:ss，留空不限）");
+        seedConfig("enroll.window.end", "", "选课时间窗结束（yyyy-MM-dd HH:mm:ss，留空不限）");
+        seedConfig("enroll.max_courses", "0", "每名学生已选课程门数上限，0 表示不限");
+        seedConfig("enroll.approval.required", "0", "选课审批模式：1 开启后直接选课被拒、需提交申请单 / 0 关闭");
+        // 新菜单：选课审批（教师）、我的选课申请（学生）；业务规则配置与集成对账仅管理员可见
+        ensureMenu("选课审批", "/enroll/pending");
+        ensureMenu("我的选课申请", "/enroll/my");
+        ensureMenu("业务规则配置", "/enroll/admin/config");
+        ensureMenu("集成对账", "/integration/outbox");
+        jdbcTemplate.update("insert ignore into t_user_menu(uid, mid) "
+                + "select u.id, m.id from t_user u join t_menu m on m.url = ? where u.role = 2",
+                "/enroll/pending");
+        jdbcTemplate.update("insert ignore into t_user_menu(uid, mid) "
+                + "select u.id, m.id from t_user u join t_menu m on m.url = ? where u.role = 0",
+                "/enroll/my");
+    }
+
+    private void seedConfig(String key, String value, String desc) {
+        jdbcTemplate.update("insert ignore into t_biz_config(conf_key, conf_value, conf_desc) values (?, ?, ?)",
+                key, value, desc);
+    }
+
+    private void ensureMenu(String name, String url) {
+        Integer count = jdbcTemplate.queryForObject("select count(*) from t_menu where url = ?", Integer.class, url);
+        if (count == null || count == 0) {
+            jdbcTemplate.update("insert into t_menu(pid, name, url) values (0, ?, ?)", name, url);
+        }
+    }
 
     /** 老库的课程没有上课时间，回填后选课时间冲突检测才会生效 */
     private void backfillCourseTimes() {

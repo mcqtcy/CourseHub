@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>业务规则配置（客户化配置）</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214g)}">
+    <style>
+        .cfg-row{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+        .cfg-row label{min-width:190px;font-weight:600;color:#303133}
+        .cfg-row .hint{color:#909399;font-size:12.5px;width:100%;margin-left:202px}
+        .cfg-row input[type=text],.cfg-row input[type=number],.cfg-row select{min-width:230px}
+        .card{max-width:820px}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
+    </span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>业务规则配置（客户化配置）</h3>
+    <p class="note" style="color:#909399;font-size:13px;margin-bottom:14px">
+        规则存在 t_biz_config 表，保存后下一次选课/申请请求立即生效，无需改代码或重启；不配置时保持系统默认行为（冲突校验开启、时间窗与门数不限、审批模式关闭）。
+    </p>
+    <div class="card">
+        <div class="cfg-row">
+            <label for="conflictCheck">选课时间冲突校验</label>
+            <select id="conflictCheck">
+                <option value="1" th:selected="${cfg['enroll.conflict_check.enabled'] == '1'}">开启（默认）</option>
+                <option value="0" th:selected="${cfg['enroll.conflict_check.enabled'] == '0'}">关闭</option>
+            </select>
+            <div class="hint">关闭后同一时间段的两门课也可同时选上，用于临时放开冲突限制。</div>
+        </div>
+        <div class="cfg-row">
+            <label for="windowStart">选课时间窗开始</label>
+            <input type="text" id="windowStart" th:value="${cfg['enroll.window.start']}"
+                   placeholder="yyyy-MM-dd HH:mm:ss，留空不限" maxlength="30">
+            <div class="hint">留空表示不限制开始时间；也可只填日期（按当天 00:00:00 算）。</div>
+        </div>
+        <div class="cfg-row">
+            <label for="windowEnd">选课时间窗结束</label>
+            <input type="text" id="windowEnd" th:value="${cfg['enroll.window.end']}"
+                   placeholder="yyyy-MM-dd HH:mm:ss，留空不限" maxlength="30">
+            <div class="hint">只填日期时按当天 23:59:59 截止；结束时间不能早于开始时间。</div>
+        </div>
+        <div class="cfg-row">
+            <label for="maxCourses">已选课程门数上限</label>
+            <input type="number" id="maxCourses" min="0" th:value="${cfg['enroll.max_courses']}">
+            <div class="hint">0 表示不限；学生选课与提交申请时都会校验。</div>
+        </div>
+        <div class="cfg-row">
+            <label for="approvalRequired">选课审批模式</label>
+            <select id="approvalRequired">
+                <option value="0" th:selected="${cfg['enroll.approval.required'] == '0'}">关闭（默认，可直接选课）</option>
+                <option value="1" th:selected="${cfg['enroll.approval.required'] == '1'}">开启（直接选课被拒，需提交申请单）</option>
+            </select>
+            <div class="hint">开启后学生直接选课会被拦截并引导到「我的选课申请」，教师审批通过后自动落选课。</div>
+        </div>
+        <div style="margin-top:8px">
+            <button type="button" class="btn btn-edit" onclick="saveConfig()">保存配置</button>
+            <span id="saveMsg" style="margin-left:10px;font-size:13px;color:#67c23a"></span>
+        </div>
+    </div>
+</div>
+<script>
+function saveConfig() {
+    var params = {
+        'enroll.conflict_check.enabled': document.getElementById('conflictCheck').value,
+        'enroll.window.start': document.getElementById('windowStart').value,
+        'enroll.window.end': document.getElementById('windowEnd').value,
+        'enroll.max_courses': document.getElementById('maxCourses').value,
+        'enroll.approval.required': document.getElementById('approvalRequired').value
+    };
+    var body = Object.keys(params).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    fetch('/enroll/admin/config', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+        body: body
+    }).then(function (r) { return r.json(); }).then(function (res) {
+        var msg = document.getElementById('saveMsg');
+        msg.style.color = res.code === 200 ? '#67c23a' : '#f56c6c';
+        msg.textContent = res.msg || JSON.stringify(res);
+        if (res.code === 200) { setTimeout(function () { location.reload(); }, 600); }
+    }).catch(function (e) { alert('请求失败：' + e); });
+}
+</script>
+</body>
+</html>

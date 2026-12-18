@@ -50,3 +50,16 @@ pagehelper:
 coursehub:
   captcha:
     enabled: ${CAPTCHA_ENABLED:true}
+  # 审批结果回调外部 OA：默认打到本机 mock OA（tools/mock_oa/MockOaServer.java，端口 18080）
+  integration:
+    oa-url: ${OA_CALLBACK_URL:http://127.0.0.1:18080/oa/enroll-callback}
+    secret: ${OA_SIGN_SECRET:coursehub-oa-secret-2026}
+  # outbox 定时投递：轮询间隔、首投延迟、指数退避基数/封顶、最大重试次数（超限转 DEAD）
+  outbox:
+    enabled: ${OUTBOX_ENABLED:true}
+    poll-ms: 3000
+    initial-delay-ms: 8000
+    base-delay-ms: 5000
+    max-delay-ms: 300000
+    max-retries: 5
+    batch-size: 20

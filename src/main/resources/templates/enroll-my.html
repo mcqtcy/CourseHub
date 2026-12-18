@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>我的选课申请</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214g)}">
+    <style>
+        .rule-tip{background:#f4f8ff;border:1px solid #d9e8ff;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#3b5b8c}
+        .rule-tip b{color:#2b4c7e}
+        .status-PENDING{color:#e6a23c}.status-APPROVED{color:#67c23a}.status-REJECTED{color:#f56c6c}
+        .status-WITHDRAWN{color:#909399}.status-DRAFT{color:#409eff}
+        .st{font-weight:600}
+        .inline-select,.inline-input{padding:8px 11px;border:1px solid #dcdfe6;border-radius:5px;font-size:13.5px}
+        .apply-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+        .apply-bar select{min-width:240px}
+        h4{margin:20px 0 10px;font-size:15px;color:#303133}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
+    </span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>我的选课申请</h3>
+    <p class="note" th:if="${!bound}">当前账号未绑定学生信息，请联系管理员。</p>
+
+    <div th:if="${bound}">
+        <div class="rule-tip">
+            当前规则：
+            <b th:text="${approvalRequired} ? '审批模式开启（直接选课会被拦截，请在此提交申请单）' : '审批模式关闭（可直接到「我的选课」选课，也可提交申请单走审批）'">审批模式</b>；
+            时间冲突校验<b th:text="${conflictCheckEnabled} ? '开启' : '关闭'">开启</b>；
+            已选门数上限 <b th:text="${maxCourses} > 0 ? ${maxCourses} + ' 门' : '不限'">不限</b>
+            <span th:if="${windowStart != '' or windowEnd != ''}">；选课时间窗 <b th:text="(${windowStart != '' ? windowStart : '不限'}) + ' ~ ' + (${windowEnd != '' ? windowEnd : '不限'})">时间窗</b></span>
+        </div>
+
+        <h4>提交新的选课申请</h4>
+        <div class="apply-bar">
+            <select id="courseSelect" class="inline-select">
+                <option th:each="c : ${available}" th:value="${c.cid}"
+                        th:text="|${c.cname}（${c.credit} 学分，${c.tname}）|">课程</option>
+            </select>
+            <input id="reasonInput" class="inline-input" maxlength="200" placeholder="申请理由（可选）" style="min-width:240px">
+            <button type="button" class="btn btn-add" onclick="submitApply()">提交申请</button>
+            <button type="button" class="btn" style="background:#909399" onclick="saveDraft()">存草稿</button>
+        </div>
+
+        <h4>我的申请单（<span th:text="${applies.size()}">0</span> 条）</h4>
+        <table>
+            <tr>
+                <th>编号</th><th>课程</th><th>申请理由</th><th>状态</th><th>审批人</th><th>审批意见</th><th>创建时间</th><th>操作</th>
+            </tr>
+            <tr th:each="a : ${applies}">
+                <td th:text="${a.id}"></td>
+                <td th:text="${a.cName}"></td>
+                <td th:text="${a.reason} ?: '—'"></td>
+                <td>
+                    <span class="st" th:classappend="'status-' + ${a.status}"
+                          th:text="${a.status == 'PENDING' ? '待审批' : a.status == 'APPROVED' ? '已通过' : a.status == 'REJECTED' ? '已驳回' : a.status == 'WITHDRAWN' ? '已撤回' : '草稿'}">状态</span>
+                </td>
+                <td th:text="${a.reviewerName} ?: '—'"></td>
+                <td th:text="${a.reviewComment} ?: '—'"></td>
+                <td th:text="${a.createTime}"></td>
+                <td class="op">
+                    <button type="button" class="btn btn-edit" th:if="${a.status == 'DRAFT'}"
+                            th:attr="data-submit-id=${a.id}" onclick="submitDraft(this)">提交草稿</button>
+                    <button type="button" class="btn btn-del"
+                            th:if="${a.status == 'PENDING' or a.status == 'DRAFT'}"
+                            th:attr="data-withdraw-id=${a.id}" onclick="withdrawApply(this)">撤回</button>
+                    <span th:if="${a.status == 'APPROVED' or a.status == 'REJECTED' or a.status == 'WITHDRAWN'}" style="color:#999">—</span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(applies)}">
+                <td colspan="8" style="text-align:center;color:#999">还没有申请单</td>
+            </tr>
+        </table>
+
+        <h4>已选课程（只读，审批通过会自动出现在这里）</h4>
+        <table>
+            <tr><th>课程编号</th><th>课程名称</th><th>学分</th><th>授课教师</th><th>成绩</th></tr>
+            <tr th:each="c : ${selected}">
+                <td th:text="${c.cid}"></td>
+                <td th:text="${c.cname}"></td>
+                <td th:text="${c.credit}"></td>
+                <td th:text="${c.tname}"></td>
+                <td th:text="${c.score != null} ? ${c.score} : '未出成绩'"></td>
+            </tr>
+        </table>
+    </div>
+</div>
+<script>
+function postForm(url, params, cb) {
+    var body = Object.keys(params).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+        body: body
+    }).then(function (r) { return r.json(); }).then(function (res) {
+        alert(res.msg || JSON.stringify(res));
+        if (res.code === 200 && cb) cb();
+    }).catch(function (e) { alert('请求失败：' + e); });
+}
+function submitApply() {
+    var sel = document.getElementById('courseSelect');
+    if (!sel.value) { alert('暂无可选课程'); return; }
+    postForm('/enroll/apply', {cid: sel.value, reason: document.getElementById('reasonInput').value}, function () { location.reload(); });
+}
+function saveDraft() {
+    var sel = document.getElementById('courseSelect');
+    if (!sel.value) { alert('暂无可选课程'); return; }
+    postForm('/enroll/draft', {cid: sel.value, reason: document.getElementById('reasonInput').value}, function () { location.reload(); });
+}
+function submitDraft(btn) {
+    postForm('/enroll/submitDraft', {applyId: btn.getAttribute('data-submit-id')}, function () { location.reload(); });
+}
+function withdrawApply(btn) {
+    if (!confirm('确认撤回这张申请单？')) return;
+    postForm('/enroll/withdraw', {applyId: btn.getAttribute('data-withdraw-id')}, function () { location.reload(); });
+}
+</script>
+</body>
+</html>

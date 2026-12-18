@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.BizConfigMapper">
+    <resultMap id="BizConfigMap" type="jhx.design.springboot.entity.BizConfig">
+        <id column="conf_key" property="confKey"/>
+        <result column="conf_value" property="confValue"/>
+        <result column="conf_desc" property="confDesc"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="BizConfigMap">
+        select conf_key, conf_value, conf_desc from t_biz_config order by conf_key
+    </select>
+    <select id="findValue" resultType="java.lang.String">
+        select conf_value from t_biz_config where conf_key = #{key}
+    </select>
+    <insert id="upsert" parameterType="jhx.design.springboot.entity.BizConfig">
+        insert into t_biz_config(conf_key, conf_value, conf_desc)
+        values (#{confKey}, #{confValue}, #{confDesc})
+        on duplicate key update conf_value = values(conf_value), conf_desc = values(conf_desc)
+    </insert>
+</mapper>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>选课审批</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261214g)}">
+    <style>
+        .filter-links{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap}
+        .filter-links a{padding:5px 12px;border:1px solid #dcdfe6;border-radius:5px;background:#fff;color:#606266;font-size:13px}
+        .filter-links a.active{background:#409eff;border-color:#409eff;color:#fff}
+        .status-PENDING{color:#e6a23c}.status-APPROVED{color:#67c23a}.status-REJECTED{color:#f56c6c}
+        .status-WITHDRAWN{color:#909399}.status-DRAFT{color:#409eff}
+        .comment-input{padding:6px 8px;border:1px solid #dcdfe6;border-radius:5px;font-size:12.5px;width:170px}
+        .note{color:#909399;font-size:13px;margin-bottom:8px}
+    </style>
+</head>
+<body>
+<div class="nav">
+    <a th:each="m : ${session.menus}" th:if="${m.url != null and m.url != ''}"
+       th:href="@{${m.url}}" th:text="${m.name}">菜单</a>
+    <span style="float:right;margin-right:15px;color:#ccc;font-size:13px;line-height:26px;">
+        欢迎，<span th:text="${session.user.displayName}">user</span><span class="account-tip">（账号 <span th:text="${session.user.username}">acc</span>）</span>
+    </span>
+    <a th:href="@{/account/changePassword}">修改密码</a>
+    <a th:href="@{/logout}" style="float:right">退出登录</a>
+</div>
+<div class="container">
+    <h3>选课审批</h3>
+    <p class="note">
+        教师只看到自己所教课程的申请；管理员可查看全部。通过后会立即为学生落选课（若课程已选、时间冲突或超限会自动拒绝并保持待审批），同时把审批结果写入集成 outbox 推送给 OA。
+    </p>
+    <div class="filter-links">
+        <a th:href="@{/enroll/pending(status='ALL')}" th:classappend="${status == 'ALL'} ? 'active' : ''">全部</a>
+        <a th:href="@{/enroll/pending(status='PENDING')}" th:classappend="${status == 'PENDING'} ? 'active' : ''">待审批</a>
+        <a th:href="@{/enroll/pending(status='APPROVED')}" th:classappend="${status == 'APPROVED'} ? 'active' : ''">已通过</a>
+        <a th:href="@{/enroll/pending(status='REJECTED')}" th:classappend="${status == 'REJECTED'} ? 'active' : ''">已驳回</a>
+        <a th:href="@{/enroll/pending(status='WITHDRAWN')}" th:classappend="${status == 'WITHDRAWN'} ? 'active' : ''">已撤回</a>
+    </div>
+    <table>
+        <tr>
+            <th>编号</th><th>学生</th><th>课程</th><th>授课教师</th><th>申请理由</th><th>状态</th>
+            <th>审批人</th><th>审批意见</th><th>操作</th>
+        </tr>
+        <tr th:each="a : ${applies}">
+            <td th:text="${a.id}"></td>
+            <td th:text="${a.sName}"></td>
+            <td th:text="${a.cName}"></td>
+            <td th:text="${a.tName}"></td>
+            <td th:text="${a.reason} ?: '—'"></td>
+            <td>
+                <span style="font-weight:600" th:classappend="'status-' + ${a.status}"
+                      th:text="${a.status == 'PENDING' ? '待审批' : a.status == 'APPROVED' ? '已通过' : a.status == 'REJECTED' ? '已驳回' : a.status == 'WITHDRAWN' ? '已撤回' : '草稿'}">状态</span>
+            </td>
+            <td th:text="${a.reviewerName} ?: '—'"></td>
+            <td th:text="${a.reviewComment} ?: '—'"></td>
+            <td class="op">
+                <span th:if="${a.status == 'PENDING'}">
+                    <input type="text" class="comment-input" placeholder="审批意见（可选）"
+                           th:attr="data-comment-id=${a.id}" maxlength="200">
+                    <button type="button" class="btn btn-add" th:attr="data-approve-id=${a.id}" onclick="review(this, true)">通过</button>
+                    <button type="button" class="btn btn-del" th:attr="data-reject-id=${a.id}" onclick="review(this, false)">驳回</button>
+                </span>
+                <span th:if="${a.status != 'PENDING'}" style="color:#999">—</span>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(applies)}">
+            <td colspan="9" style="text-align:center;color:#999">暂无申请单</td>
+        </tr>
+    </table>
+</div>
+<script>
+function review(btn, approve) {
+    var id = btn.getAttribute(approve ? 'data-approve-id' : 'data-reject-id');
+    var input = document.querySelector('input[data-comment-id="' + id + '"]');
+    var comment = input ? input.value : '';
+    if (!approve && !comment.trim()) {
+        if (!confirm('未填写意见，确认直接驳回？')) return;
+    }
+    var url = approve ? '/enroll/approve' : '/enroll/reject';
+    fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+        body: 'applyId=' + encodeURIComponent(id) + '&comment=' + encodeURIComponent(comment)
+    }).then(function (r) { return r.json(); }).then(function (res) {
+        alert(res.msg || JSON.stringify(res));
+        location.reload();
+    }).catch(function (e) { alert('请求失败：' + e); });
+}
+</script>
+</body>
+</html>

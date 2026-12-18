@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.EnrollApplyMapper">
+    <resultMap id="ApplyMap" type="jhx.design.springboot.entity.EnrollApply">
+        <id column="id" property="id"/>
+        <result column="sid" property="sid"/>
+        <result column="cid" property="cid"/>
+        <result column="reason" property="reason"/>
+        <result column="status" property="status"/>
+        <result column="reviewer_id" property="reviewerId"/>
+        <result column="reviewer_name" property="reviewerName"/>
+        <result column="review_comment" property="reviewComment"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="finish_time" property="finishTime"/>
+        <result column="s_name" property="sName"/>
+        <result column="c_name" property="cName"/>
+        <result column="course_tid" property="courseTid"/>
+        <result column="t_name" property="tName"/>
+    </resultMap>
+
+    <sql id="baseSelect">
+        select a.id, a.sid, a.cid, a.reason, a.status, a.reviewer_id, a.reviewer_name, a.review_comment,
+               date_format(a.create_time, '%Y-%m-%d %H:%i:%s') as create_time,
+               date_format(a.update_time, '%Y-%m-%d %H:%i:%s') as update_time,
+               date_format(a.finish_time, '%Y-%m-%d %H:%i:%s') as finish_time,
+               s.s_name as s_name, c.cname as c_name, c.tid as course_tid, t.t_name as t_name
+        from t_enroll_apply a
+                 left join t_student s on a.sid = s.sid
+                 left join t_course c on a.cid = c.cid
+                 left join t_teacher t on c.tid = t.tid
+    </sql>
+
+    <insert id="insert" parameterType="jhx.design.springboot.entity.EnrollApply"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into t_enroll_apply(sid, cid, reason, status)
+        values (#{sid}, #{cid}, #{reason}, #{status})
+    </insert>
+
+    <select id="findById" resultMap="ApplyMap">
+        <include refid="baseSelect"/>
+        where a.id = #{id}
+    </select>
+
+    <select id="findActiveBySidAndCid" resultMap="ApplyMap">
+        <include refid="baseSelect"/>
+        where a.sid = #{sid} and a.cid = #{cid} and a.status in ('DRAFT', 'PENDING')
+        order by a.id desc
+    </select>
+
+    <select id="findBySid" resultMap="ApplyMap">
+        <include refid="baseSelect"/>
+        where a.sid = #{sid}
+        order by a.id desc
+    </select>
+
+    <select id="findForReview" resultMap="ApplyMap">
+        <include refid="baseSelect"/>
+        <where>
+            <if test="status != null and status != '' and status != 'ALL'">
+                and a.status = #{status}
+            </if>
+            <if test="teacherTid != null">
+                and c.tid = #{teacherTid}
+            </if>
+        </where>
+        order by (a.status = 'PENDING') desc, (a.status = 'DRAFT') desc, a.id desc
+    </select>
+
+    <!-- CAS：只有当前状态仍为 from 时才更新成功，并发重复审批只有一个能拿到 1 行 -->
+    <update id="transition">
+        update t_enroll_apply
+        set status = #{to},
+            <if test="reviewerId != null">
+                reviewer_id = #{reviewerId},
+                reviewer_name = #{reviewerName},
+                review_comment = #{comment},
+            </if>
+            <if test="finish">
+                finish_time = now(),
+            </if>
+            update_time = now()
+        where id = #{id} and status = #{from}
+    </update>
+
+    <update id="submitDraft">
+        update t_enroll_apply
+        set status = #{to}, update_time = now()
+        where id = #{id} and status = #{from}
+    </update>
+</mapper>
