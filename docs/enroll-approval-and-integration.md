@@ -47,7 +47,7 @@ DRAFT ──提交──▶ PENDING ──通过──▶ APPROVED（同事务�
 | 项 | 结果 |
 |---|---|
 | JUnit (`mvn test`) | 63/63 通过（原 32 + 新 31） |
-| 接口自动化 (`pytest tests/api`) | 23/23 通过（原 13 + 新 10，4.69s） |
+| 接口自动化 (`pytest tests/api`) | 33/33 通过（原 13 + 审批 10 + 安全与权限 10，7.94s） |
 | UI 自动化 (`pytest tests/ui`) | 9/9 通过（42.91s，默认配置不变） |
 | 正常审批回调 | SENT，`retryCount=0`，回执 `OA-MXSQH4W9-1`，mock OA 收到 1 条 |
 | 注入 500×2 | 重试后 SENT，`retryCount=2`、`lastHttpStatus=200`，回执 `OA-MXSQH7NS-2` |

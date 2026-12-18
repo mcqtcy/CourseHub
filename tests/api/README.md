@@ -1,6 +1,6 @@
 # CourseHub 接口自动化测试（pytest + requests）
 
-23 条 HTTP 接口用例，与 JUnit 单测（63 条）、Playwright UI 测试（9 条）组成三层测试。
+33 条 HTTP 接口用例，与 JUnit 单测（63 条）、Playwright UI 测试（9 条）组成三层测试。
 
 ## 覆盖范围
 
@@ -26,6 +26,19 @@
 - 冲突校验开关：关闭时同时间段两门课都能选上，恢复开启后第二门 409
 - 集成对账权限与页面：学生/教师访问 `/integration/api/outbox` 403，管理员页面与 summary 正常，`/integration/dispatch` 可调用
 
+`test_security_api.py`（10 条，2026-12-18 新增）：
+
+- 未登录访问 10 个受保护 GET 页面/接口与 6 个 POST 动作均被拦截（302 回登录页，不返回成功 JSON）
+- 登出后旧会话访问 `/enroll/api/my` 失效
+- 登录用户名/密码带 SQL 注入串均被拒绝，且不留登录态
+- 连续 5 次错密第 5 次返回 429 锁定 10 分钟，之后仍 429；其他账号不受影响
+- 教师访问管理员接口（配置页 GET/POST、outbox 页与 API、用户/日志列表、retry/dispatch）全部 403；教师审批页与管理员页面正常
+- 申请接口附加 `status=APPROVED`、`sid=999`、`reviewerId=1`、`role=admin` 不生效，状态仍 PENDING；`/enroll/api/my?sid=999` 与 `/sc/myCourses?sid=999` 只返回本人数据
+- 申请理由写入 `<img src=x onerror=alert(1)>`，学生「我的申请」与教师审批页均转义输出（`&lt;img…&gt;`），原始标签不出现
+- `/sc/list?sName=' OR '1'='1` 在教师（内存过滤）与管理员（MyBatis `#{}` 预编译）两条路径均返回 0 条、无 SQL 报错
+- 改密：原密码错误、新密码不足 6 位均被拒绝，原密码仍可登录
+- `/enroll/api/my` 与 `/integration/api/outbox` 响应不含 password、salt、secret 字段
+
 ## 运行
 
 ```powershell
@@ -45,3 +58,4 @@ D:\trae_envs\coursehub-ui\Scripts\python -m pytest tests/api -v
 - 每个用例前后调用 `/enroll/withdraw`、`/sc/drop?cid=9|15` 清理无成绩测试选课与未决申请单，保证可重复执行。
 - `clean_config` fixture 在每条新用例前后把 5 项业务规则恢复默认值（冲突校验开、时间窗空、门数 0、审批模式关）。
 - 原有教师批量录入用例使用 `T2024001 / 123456`，越界数据被跳过，不修改真实成绩。
+- `test_security_api.py` 的锁定用例只用随机不存在的用户名（`lock_*`），不会锁到共享账号；改密用例只发失败请求，不改真实密码；每个用例创建的申请单由 `student` fixture 前后撤回。

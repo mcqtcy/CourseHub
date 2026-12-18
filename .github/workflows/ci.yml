@@ -78,7 +78,7 @@ jobs:
           python -m pip install -q -r tests/api/requirements.txt -r tests/ui/requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: 接口自动化测试（pytest + requests，23 条）
+      - name: 接口自动化测试（pytest + requests，33 条）
         env:
           COURSEHUB_BASE_URL: http://127.0.0.1:8081
         run: python -m pytest tests/api -v --tb=short
