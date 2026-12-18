@@ -8,6 +8,7 @@ import jhx.design.springboot.entity.Score;
 import jhx.design.springboot.mapper.CourseMapper;
 import jhx.design.springboot.mapper.ScoreMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +42,8 @@ public class ScoreServiceImpl implements ScoreService {
     @Transactional(rollbackFor = Exception.class)
     public boolean enroll(Integer sid, Integer cid) {
         if (sid == null || cid == null) return false;
+        // 同一学生的选课事务串行化：锁学生行，防止并发提交两门时间冲突课程时都通过检查
+        scoreMapper.lockStudentForUpdate(sid);
         Course target = courseMapper.findById(cid);
         if (target == null) return false;                                // 课程不存在
         if (scoreMapper.findBySidAndCid(sid, cid) != null) return false; // 已选，防重复
@@ -53,12 +56,18 @@ public class ScoreServiceImpl implements ScoreService {
         Score sc = new Score();
         sc.setSid(sid);
         sc.setCid(cid);
-        return scoreMapper.add(sc) > 0;
+        try {
+            return scoreMapper.add(sc) > 0;
+        } catch (DuplicateKeyException e) {
+            // 并发重复提交同一课程时主键 (sid, cid) 兜底，按已选过处理，返回统一业务错误而非 500 异常页
+            return false;
+        }
     }
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean drop(Integer sid, Integer cid) {
         if (sid == null || cid == null) return false;
+        scoreMapper.lockStudentForUpdate(sid);
         Score sc = scoreMapper.findBySidAndCid(sid, cid);
         if (sc == null) return false;                    // 没选这门课
         if (sc.getScore() != null) return false;         // 已有成绩，不允许退（防止抹掉成绩）

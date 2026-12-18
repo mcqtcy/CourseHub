@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Param;
 public interface ScoreMapper {
     List<Score> findAll();
     List<Score> findPageList(@Param("sName") String sName, @Param("cname") String cname);
+    Integer lockStudentForUpdate(@Param("sid") Integer sid);
     List<Course> findUnselectedCourses(@Param("sid") Integer sid);
     List<Course> findSelectedCourses(@Param("sid") Integer sid);
     List<Course> findCoursesByTeacher(@Param("tid") Integer tid);
