@@ -1,0 +1,180 @@
+{
+  "version": "2026-12-18",
+  "description": "CourseHub 接口契约：用于 AI 生成测试用例后再做规则校验。状态码分两类：kind=json 的为业务响应 code，kind=page 的为 HTTP 状态码。",
+  "roles": ["anonymous", "student", "teacher", "admin"],
+  "businessCodes": {
+    "200": "成功",
+    "400": "参数或配置非法",
+    "403": "越权（业务拦截）",
+    "409": "业务冲突：时间冲突 / 重复待审申请 / 时间窗外 / 超门数上限 / 审批模式拦截 / 终态不可流转 / 并发已被处理",
+    "429": "登录连续失败锁定",
+    "500": "业务失败：已选过 / 课程不存在 / 已出成绩不可退 / 原密码错误"
+  },
+  "endpoints": [
+    {
+      "id": "EP-01",
+      "title": "登录",
+      "method": "POST",
+      "path": "/login",
+      "kind": "json",
+      "roles": ["anonymous"],
+      "request": "form: username, password, captcha",
+      "allowedValues": [200, 500, 429],
+      "behavior": "账号密码与验证码正确返回 code=200；账号或密码错误返回 code=500 并带剩余尝试次数；同一账号连续失败 5 次后 code=429 锁定（其他账号不受影响）。"
+    },
+    {
+      "id": "EP-02",
+      "title": "我的选课与成绩单",
+      "method": "GET",
+      "path": "/sc/myCourses",
+      "kind": "page",
+      "roles": ["student"],
+      "request": "无参数",
+      "allowedValues": [200],
+      "behavior": "学生查看已选课程与成绩单；未登录被重定向到登录页，非学生角色 403。"
+    },
+    {
+      "id": "EP-03",
+      "title": "直接选课",
+      "method": "POST",
+      "path": "/sc/enroll",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "query: cid=<课程ID>",
+      "allowedValues": [200, 409, 500],
+      "behavior": "成功 code=200；审批模式开启、时间冲突、超每生门数上限、选课时间窗外均返回 code=409；已选过同一门课或课程不存在返回 code=500。"
+    },
+    {
+      "id": "EP-04",
+      "title": "退课",
+      "method": "POST",
+      "path": "/sc/drop",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "query: cid=<课程ID>",
+      "allowedValues": [200, 500],
+      "behavior": "成功 code=200；已有成绩的课程不可退返回 code=500。"
+    },
+    {
+      "id": "EP-05",
+      "title": "我的选课申请列表",
+      "method": "GET",
+      "path": "/enroll/api/my",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "无参数",
+      "allowedValues": [200],
+      "behavior": "只返回当前登录学生本人的申请单（含 DRAFT/PENDING/APPROVED/REJECTED/WITHDRAWN），传入其他 sid 参数不生效。"
+    },
+    {
+      "id": "EP-06",
+      "title": "提交选课申请",
+      "method": "POST",
+      "path": "/enroll/apply",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "query: cid=<课程ID>, reason=<申请理由>",
+      "allowedValues": [200, 409],
+      "behavior": "成功 code=200 且 status=PENDING；已有在途申请（DRAFT 或 PENDING）、时间冲突、超门数上限、时间窗外返回 code=409。申请理由按文本转义输出。"
+    },
+    {
+      "id": "EP-07",
+      "title": "保存申请草稿",
+      "method": "POST",
+      "path": "/enroll/draft",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "query: cid=<课程ID>, reason=<申请理由>",
+      "allowedValues": [200, 409],
+      "behavior": "成功 code=200 且 status=DRAFT；已有在途申请或违反选课规则返回 code=409。"
+    },
+    {
+      "id": "EP-08",
+      "title": "提交草稿",
+      "method": "POST",
+      "path": "/enroll/submitDraft",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "query: applyId=<申请单ID>",
+      "allowedValues": [200, 409],
+      "behavior": "仅本人 DRAFT 可提交，成功 code=200 且 status=PENDING；非本人、非 DRAFT 状态或已撤回返回 code=409（越权走业务拦截）。"
+    },
+    {
+      "id": "EP-09",
+      "title": "撤回申请",
+      "method": "POST",
+      "path": "/enroll/withdraw",
+      "kind": "json",
+      "roles": ["student"],
+      "request": "query: applyId=<申请单ID>",
+      "allowedValues": [200, 409],
+      "behavior": "本人 DRAFT 或 PENDING 可撤回，成功 code=200 且 status=WITHDRAWN；终态（APPROVED/REJECTED/WITHDRAWN）再撤回返回 code=409；非本人申请返回 code=409。"
+    },
+    {
+      "id": "EP-10",
+      "title": "待审批列表",
+      "method": "GET",
+      "path": "/enroll/pending",
+      "kind": "page",
+      "roles": ["teacher", "admin"],
+      "request": "query: status=<可选筛选>",
+      "allowedValues": [200],
+      "behavior": "教师只看到自己任教课程的申请，管理员可看全部；学生访问返回 403。"
+    },
+    {
+      "id": "EP-11",
+      "title": "审批通过",
+      "method": "POST",
+      "path": "/enroll/approve",
+      "kind": "json",
+      "roles": ["teacher", "admin"],
+      "request": "query: applyId=<申请单ID>, comment=<审批意见>",
+      "allowedValues": [200, 403, 409],
+      "behavior": "仅任课教师或管理员可审批：非任课教师返回 code=403 越权拦截；申请单非 PENDING 或并发已被处理返回 code=409；成功 code=200、status=APPROVED，同一事务内回落选课并写审批日志与 outbox 事件。"
+    },
+    {
+      "id": "EP-12",
+      "title": "审批驳回",
+      "method": "POST",
+      "path": "/enroll/reject",
+      "kind": "json",
+      "roles": ["teacher", "admin"],
+      "request": "query: applyId=<申请单ID>, comment=<审批意见>",
+      "allowedValues": [200, 403, 409],
+      "behavior": "权限与状态机规则同审批通过；成功 code=200、status=REJECTED，不落选课，仍写审批日志与 outbox 事件。"
+    },
+    {
+      "id": "EP-13",
+      "title": "读取业务规则配置",
+      "method": "GET",
+      "path": "/enroll/admin/config",
+      "kind": "page",
+      "roles": ["admin"],
+      "request": "无参数",
+      "allowedValues": [200],
+      "behavior": "管理员查看 5 项客户化规则（冲突校验开关、时间窗起止、门数上限、是否审批）；学生或教师访问由权限过滤器返回 HTTP 403。"
+    },
+    {
+      "id": "EP-14",
+      "title": "保存业务规则配置",
+      "method": "POST",
+      "path": "/enroll/admin/config",
+      "kind": "json",
+      "roles": ["admin"],
+      "request": "form/JSON: conflictCheck=<0|1>, windowStart, windowEnd, maxCourses, approvalRequired=<0|1>",
+      "allowedValues": [200, 400],
+      "behavior": "保存成功 code=200 并返回新配置，下一请求立即生效；非法配置（如开始时间晚于结束时间、门数上限非法）返回 code=400 并保持原值；非管理员由过滤器直接返回 HTTP 403。"
+    },
+    {
+      "id": "EP-15",
+      "title": "集成对账汇总",
+      "method": "GET",
+      "path": "/integration/api/outbox",
+      "kind": "json",
+      "roles": ["admin"],
+      "request": "无参数",
+      "allowedValues": [200],
+      "behavior": "管理员查看 outbox 汇总（PENDING/SENT/DEAD 计数）与列表；学生或教师访问返回 HTTP 403（页面为 HTML）。"
+    }
+  ]
+}

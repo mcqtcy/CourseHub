@@ -1,5 +1,7 @@
 # CourseHub 测试报告（实测汇总）
 
+> 注：本文件为 2026-12-17 的测试快照（当时 32 / 13 / 9）。2026-12-18 新增审批流、客户化配置、outbox 与安全用例后，当前口径以仓库 README 为准：**JUnit 63 + 接口 33 + UI 9 = 105 条**，全量通过；最新结果见 README 与 [tests/api/README.md](../../tests/api/README.md)。
+
 - 测试日期：2026-12-17 / 2026-12-18
 - 环境：Windows + Java 21（编译目标 Java 17）+ MySQL `course_sys` + 8081 测试实例（验证码关闭）
 - 测试对象：CourseHub Spring Boot 3.2 教务选课与成绩管理系统

@@ -1,0 +1,359 @@
+{
+  "startedAt": "2026-12-18T18:30:29+08:00",
+  "model": "glm-4-flash",
+  "kbSize": 34,
+  "endpointCount": 15,
+  "k": 3,
+  "nPerEndpoint": 2,
+  "usage": {
+    "prompt_tokens": 8585,
+    "completion_tokens": 3535,
+    "total_tokens": 12120
+  },
+  "summary": {
+    "total": 30,
+    "valid": 24,
+    "invalid": 6,
+    "validRate": 0.8,
+    "conflicts": 3,
+    "duplicates": 0,
+    "citationErrors": 3,
+    "invalidByReason": {
+      "citations_empty": 3,
+      "role_not_allowed": 3,
+      "status_out_of_contract": 3
+    }
+  },
+  "perEndpoint": [
+    {
+      "id": "EP-01",
+      "title": "登录",
+      "method": "POST",
+      "path": "/login",
+      "retrieved": [
+        "API-27",
+        "API-02",
+        "API-26"
+      ],
+      "generated": 2,
+      "valid": 1,
+      "reasons": {
+        "citations_empty": 1
+      },
+      "error": null,
+      "usage": {
+        "completion_tokens": 238,
+        "prompt_tokens": 566,
+        "total_tokens": 804
+      },
+      "seconds": 10.2
+    },
+    {
+      "id": "EP-02",
+      "title": "我的选课与成绩单",
+      "method": "GET",
+      "path": "/sc/myCourses",
+      "retrieved": [
+        "API-06",
+        "API-01",
+        "API-24"
+      ],
+      "generated": 2,
+      "valid": 1,
+      "reasons": {
+        "role_not_allowed": 1,
+        "status_out_of_contract": 1
+      },
+      "error": null,
+      "usage": {
+        "completion_tokens": 205,
+        "prompt_tokens": 512,
+        "total_tokens": 717
+      },
+      "seconds": 10.9
+    },
+    {
+      "id": "EP-03",
+      "title": "直接选课",
+      "method": "POST",
+      "path": "/sc/enroll",
+      "retrieved": [
+        "API-20",
+        "API-09",
+        "API-08"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 227,
+        "prompt_tokens": 602,
+        "total_tokens": 829
+      },
+      "seconds": 12.8
+    },
+    {
+      "id": "EP-04",
+      "title": "退课",
+      "method": "POST",
+      "path": "/sc/drop",
+      "retrieved": [
+        "API-10",
+        "API-09",
+        "API-07"
+      ],
+      "generated": 2,
+      "valid": 1,
+      "reasons": {
+        "citations_empty": 1
+      },
+      "error": null,
+      "usage": {
+        "completion_tokens": 215,
+        "prompt_tokens": 522,
+        "total_tokens": 737
+      },
+      "seconds": 11.7
+    },
+    {
+      "id": "EP-05",
+      "title": "我的选课申请列表",
+      "method": "GET",
+      "path": "/enroll/api/my",
+      "retrieved": [
+        "API-29",
+        "API-14",
+        "API-26"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 196,
+        "prompt_tokens": 539,
+        "total_tokens": 735
+      },
+      "seconds": 11.7
+    },
+    {
+      "id": "EP-06",
+      "title": "提交选课申请",
+      "method": "POST",
+      "path": "/enroll/apply",
+      "retrieved": [
+        "API-30",
+        "API-21",
+        "API-14"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 242,
+        "prompt_tokens": 603,
+        "total_tokens": 845
+      },
+      "seconds": 11.5
+    },
+    {
+      "id": "EP-07",
+      "title": "保存申请草稿",
+      "method": "POST",
+      "path": "/enroll/draft",
+      "retrieved": [
+        "API-16",
+        "API-15",
+        "API-29"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 245,
+        "prompt_tokens": 585,
+        "total_tokens": 830
+      },
+      "seconds": 13.8
+    },
+    {
+      "id": "EP-08",
+      "title": "提交草稿",
+      "method": "POST",
+      "path": "/enroll/submitDraft",
+      "retrieved": [
+        "API-16",
+        "API-13",
+        "API-19"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 229,
+        "prompt_tokens": 591,
+        "total_tokens": 820
+      },
+      "seconds": 11.4
+    },
+    {
+      "id": "EP-09",
+      "title": "撤回申请",
+      "method": "POST",
+      "path": "/enroll/withdraw",
+      "retrieved": [
+        "API-15",
+        "API-29",
+        "API-16"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 234,
+        "prompt_tokens": 610,
+        "total_tokens": 844
+      },
+      "seconds": 13.2
+    },
+    {
+      "id": "EP-10",
+      "title": "待审批列表",
+      "method": "GET",
+      "path": "/enroll/pending",
+      "retrieved": [
+        "API-28",
+        "API-19",
+        "API-04"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 230,
+        "prompt_tokens": 533,
+        "total_tokens": 763
+      },
+      "seconds": 16.2
+    },
+    {
+      "id": "EP-11",
+      "title": "审批通过",
+      "method": "POST",
+      "path": "/enroll/approve",
+      "retrieved": [
+        "API-14",
+        "API-19",
+        "API-16"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 263,
+        "prompt_tokens": 638,
+        "total_tokens": 901
+      },
+      "seconds": 16.3
+    },
+    {
+      "id": "EP-12",
+      "title": "审批驳回",
+      "method": "POST",
+      "path": "/enroll/reject",
+      "retrieved": [
+        "API-17",
+        "API-14",
+        "API-20"
+      ],
+      "generated": 2,
+      "valid": 2,
+      "reasons": {},
+      "error": null,
+      "usage": {
+        "completion_tokens": 275,
+        "prompt_tokens": 619,
+        "total_tokens": 894
+      },
+      "seconds": 17.5
+    },
+    {
+      "id": "EP-13",
+      "title": "读取业务规则配置",
+      "method": "GET",
+      "path": "/enroll/admin/config",
+      "retrieved": [
+        "API-05",
+        "API-22",
+        "API-21"
+      ],
+      "generated": 2,
+      "valid": 1,
+      "reasons": {
+        "role_not_allowed": 1,
+        "status_out_of_contract": 1
+      },
+      "error": null,
+      "usage": {
+        "completion_tokens": 181,
+        "prompt_tokens": 533,
+        "total_tokens": 714
+      },
+      "seconds": 10.4
+    },
+    {
+      "id": "EP-14",
+      "title": "保存业务规则配置",
+      "method": "POST",
+      "path": "/enroll/admin/config",
+      "retrieved": [
+        "API-21",
+        "API-28",
+        "API-05"
+      ],
+      "generated": 2,
+      "valid": 1,
+      "reasons": {
+        "citations_empty": 1
+      },
+      "error": null,
+      "usage": {
+        "completion_tokens": 349,
+        "prompt_tokens": 586,
+        "total_tokens": 935
+      },
+      "seconds": 18.0
+    },
+    {
+      "id": "EP-15",
+      "title": "集成对账汇总",
+      "method": "GET",
+      "path": "/integration/api/outbox",
+      "retrieved": [
+        "API-23",
+        "API-28",
+        "API-19"
+      ],
+      "generated": 2,
+      "valid": 1,
+      "reasons": {
+        "role_not_allowed": 1,
+        "status_out_of_contract": 1
+      },
+      "error": null,
+      "usage": {
+        "completion_tokens": 206,
+        "prompt_tokens": 546,
+        "total_tokens": 752
+      },
+      "seconds": 11.7
+    }
+  ]
+}
