@@ -83,6 +83,11 @@ public class AccountDataMigration implements ApplicationRunner {
         ensureColumn("t_course", "day_of_week", "int default 1 comment '星期1-7'");
         ensureColumn("t_course", "start_section", "int default 1 comment '开始节次'");
         ensureColumn("t_course", "end_section", "int default 2 comment '结束节次'");
+        // 多实例 outbox 投递：认领者 + 租约（租约过期后其他实例可重新认领，防实例宕机后任务卡死）
+        if (tableExists("t_integration_outbox")) {
+            ensureColumn("t_integration_outbox", "claim_owner", "varchar(64) default null comment '当前认领实例'");
+            ensureColumn("t_integration_outbox", "lease_until", "datetime default null comment '认领租约到期时间'");
+        }
         backfillCourseTimes();
         // 管理员没有关联师生，给个显示名
         jdbcTemplate.update("update t_user set real_name = '系统管理员' "

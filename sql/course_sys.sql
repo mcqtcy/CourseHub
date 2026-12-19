@@ -128,9 +128,12 @@ CREATE TABLE t_integration_outbox (
     last_http_status INT DEFAULT NULL,
     last_error VARCHAR(255) DEFAULT NULL,
     receipt_id VARCHAR(64) DEFAULT NULL,
+    claim_owner VARCHAR(64) DEFAULT NULL COMMENT '当前认领实例（多实例投递）',
+    lease_until DATETIME DEFAULT NULL COMMENT '认领租约到期时间，过期可被其他实例重新认领',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    KEY idx_outbox_status (status, next_retry_time)
+    KEY idx_outbox_status (status, next_retry_time),
+    KEY idx_outbox_claim (status, next_retry_time, lease_until)
 );
 
 INSERT INTO t_biz_config(conf_key, conf_value, conf_desc) VALUES

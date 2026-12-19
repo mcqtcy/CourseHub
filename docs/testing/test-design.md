@@ -2,7 +2,7 @@
 
 > 版本 1.0 · 2026-12-19
 > 需求依据：[PRD：教务选课与成绩管理](../product/PRD-教务选课与成绩管理.md)（BR-01～BR-11、§7 异常边界）与 [客户化配置、选课审批与外部集成](../enroll-approval-and-integration.md)。
-> 对应资产：JUnit 63 条 + 接口自动化 33 条 + Playwright UI 9 条（合计 105 条，2026-12-19 全量通过），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
+> 对应资产：JUnit 70 条 + 接口自动化 33 条 + Playwright UI 9 条（合计 105 条，2026-12-19 全量通过），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
 
 ## 1. 范围与用例编号
 
@@ -147,13 +147,13 @@
 
 | 测试层 | 命令 | 结果 |
 |---|---|---|
-| JUnit 5 单元测试 | `mvn -o test` | **63 / 63 通过**，0 失败 0 错误 |
+| JUnit 5 单元测试 | `mvn -o test` | **70 / 70 通过**，0 失败 0 错误 |
 | 接口自动化 | `pytest tests/api` | **33 / 33 通过**（原 13 + 审批流 10 + 安全与权限 10） |
 | UI 自动化（Playwright） | `pytest tests/ui` | **9 / 9 通过** |
 | 安全基线扫描 | `security_scan.py --base-url http://127.0.0.1:8081` | 复扫 **17 / 17 通过**（修复前 12 过 4 未过 1 跳过） |
 | 扫描器离线自测 | `pytest tools/security_scan/tests` | **13 / 13 通过** |
 
-JUnit 分项：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63。
+JUnit 70 条分项（新增 OutboxClaimServiceTest 3 + OutboxDispatcherTest 4）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63。
 
 ### 6.2 缺陷闭环
 

@@ -13,6 +13,7 @@
         <result column="last_http_status" property="lastHttpStatus"/>
         <result column="last_error" property="lastError"/>
         <result column="receipt_id" property="receiptId"/>
+        <result column="claim_owner" property="claimOwner"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
     </resultMap>
@@ -20,7 +21,7 @@
     <sql id="cols">
         id, event_id, event_type, payload, status, retry_count,
         date_format(next_retry_time, '%Y-%m-%d %H:%i:%s') as next_retry_time,
-        last_http_status, last_error, receipt_id,
+        last_http_status, last_error, receipt_id, claim_owner,
         date_format(created_at, '%Y-%m-%d %H:%i:%s') as created_at,
         date_format(updated_at, '%Y-%m-%d %H:%i:%s') as updated_at
     </sql>
@@ -35,12 +36,27 @@
         select <include refid="cols"/> from t_integration_outbox where event_id = #{eventId}
     </select>
 
-    <select id="findDue" resultMap="OutboxMap">
+    <!--
+      多实例安全领取第 1 步：只锁"到期且未被认领或租约已过期"的行；SKIP LOCKED 让其他实例直接跳过、不互相等待。
+      必须在事务里调用（OutboxClaimService.claimDue）。
+    -->
+    <select id="lockDue" resultMap="OutboxMap">
         select <include refid="cols"/> from t_integration_outbox
         where status = 'PENDING' and next_retry_time &lt;= #{now}
+          and (claim_owner is null or lease_until is null or lease_until &lt; #{now})
         order by id
         limit #{limit}
+        for update skip locked
     </select>
+
+    <!-- 多实例安全领取第 2 步：写入认领者与租约到期时间（与 lockDue 同一事务，提交后行锁释放） -->
+    <update id="claim">
+        update t_integration_outbox
+        set claim_owner = #{owner}, lease_until = #{leaseUntil}, updated_at = now()
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and status = 'PENDING'
+    </update>
 
     <select id="findAll" resultMap="OutboxMap">
         select <include refid="cols"/> from t_integration_outbox order by id desc
@@ -50,30 +66,34 @@
         select status, count(*) as cnt from t_integration_outbox group by status
     </select>
 
+    <!-- 以下更新都带 fencing 条件：只有当前认领者（claim_owner 为空的历史数据也放行）能改状态 -->
     <update id="markSent">
         update t_integration_outbox
         set status = 'SENT', last_http_status = #{httpStatus}, receipt_id = #{receiptId},
-            last_error = null, updated_at = now()
-        where id = #{id}
+            last_error = null, claim_owner = null, lease_until = null, updated_at = now()
+        where id = #{id} and (claim_owner is null or claim_owner = #{owner})
     </update>
 
     <update id="markRetry">
         update t_integration_outbox
         set retry_count = #{retryCount}, next_retry_time = #{nextRetryTime},
-            last_http_status = #{httpStatus}, last_error = #{error}, updated_at = now()
-        where id = #{id}
+            last_http_status = #{httpStatus}, last_error = #{error},
+            claim_owner = null, lease_until = null, updated_at = now()
+        where id = #{id} and (claim_owner is null or claim_owner = #{owner})
     </update>
 
     <update id="markDead">
         update t_integration_outbox
         set status = 'DEAD', retry_count = #{retryCount},
-            last_http_status = #{httpStatus}, last_error = #{error}, updated_at = now()
-        where id = #{id}
+            last_http_status = #{httpStatus}, last_error = #{error},
+            claim_owner = null, lease_until = null, updated_at = now()
+        where id = #{id} and (claim_owner is null or claim_owner = #{owner})
     </update>
 
     <update id="resetForRetry">
         update t_integration_outbox
-        set status = 'PENDING', retry_count = 0, next_retry_time = now(), last_error = null, updated_at = now()
+        set status = 'PENDING', retry_count = 0, next_retry_time = now(), last_error = null,
+            claim_owner = null, lease_until = null, updated_at = now()
         where id = #{id} and status = 'DEAD'
     </update>
 </mapper>

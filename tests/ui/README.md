@@ -17,13 +17,13 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
 ## 安装依赖并运行
 
 ```powershell
-python -m venv D:\trae_envs\coursehub-ui
-D:\trae_envs\coursehub-ui\Scripts\pip install -r tests/ui/requirements.txt
+python -m venv .venv
+.\.venv\Scripts\pip install -r tests/ui/requirements.txt
 # 默认复用系统 Edge（Windows 自带），无需 playwright install chromium；
 # 如要用 Chrome：$env:PLAYWRIGHT_CHANNEL="chrome"；装 Chromium 则设 PLAYWRIGHT_CHANNEL=""
 
 $env:COURSEHUB_BASE_URL = "http://127.0.0.1:8081"
-D:\trae_envs\coursehub-ui\Scripts\python -m pytest tests/ui -v
+.\.venv\Scripts\python -m pytest tests/ui -v
 ```
 
 - 失败用例会把整页截图写到 `tests/ui/test-results/`。

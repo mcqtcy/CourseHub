@@ -12,6 +12,7 @@ public class IntegrationOutbox {
     private Integer lastHttpStatus;
     private String lastError;
     private String receiptId;
+    private String claimOwner;
     private String createdAt;
     private String updatedAt;
 
@@ -35,6 +36,8 @@ public class IntegrationOutbox {
     public void setLastError(String lastError) { this.lastError = lastError; }
     public String getReceiptId() { return receiptId; }
     public void setReceiptId(String receiptId) { this.receiptId = receiptId; }
+    public String getClaimOwner() { return claimOwner; }
+    public void setClaimOwner(String claimOwner) { this.claimOwner = claimOwner; }
     public String getCreatedAt() { return createdAt; }
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     public String getUpdatedAt() { return updatedAt; }

@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml/badge.svg)
 
-> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 68 business Java classes, 13 tables, 28 server-rendered pages, menu/role/data-level permissions, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 63 JUnit + 33 API + 9 Playwright UI tests in GitHub Actions CI.
+> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 68 business Java classes, 13 tables, 28 server-rendered pages, menu/role/data-level permissions, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 70 JUnit + 33 API + 9 Playwright UI tests in GitHub Actions CI.
 
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
@@ -30,7 +30,7 @@
 | AI 用例生成与校验 | `tools/ai_testgen/`：接口契约 + 检索已有用例/缺陷（bigram 倒排 + TF-IDF/BM25）→ 调 GLM 生成用例 JSON → 规则校验（8 字段/角色/状态码/断言/引用/查重）→ `executor.py` 在 8081 测试库执行 24 条合法用例比状态码；2026-12-18 生成 30 条、合法 24 条（80.0%）；2026-12-19 执行符合 11/24（45.8%），绑定 4 个种子占位符后 14/24（58.3%）；离线自测 19 条（10 校验 + 9 执行）；只出草案与执行报告，不自动并入 `tests/` |
 | 安全基线扫描 | `tools/security_scan/`：纯标准库只读扫描器，8 类 17 项（安全响应头、Cookie 属性、未登录拦截、师生越权、登录/检索 SQL 注入、登录限流锁定、信息泄露、存储型 XSS 转义），输出 Markdown + JSON 报告，高管级别失败返回非 0 退出码；2026-12-19 首扫 12 通过 / 4 未通过（缺 3 个安全头 + 会话 Cookie 缺 SameSite）→ 加 `SecurityHeadersFilter` 与 `same-site: lax` 后复扫 17/17 通过，离线自测 13 条 |
 | 流量录制回放与比对 | `tools/traffic_replay/`：纯标准库，按场景录基线（多角色登录 + Cookie，GET/POST 与 query/form/json），重放比对状态码、内容类型与剔除易变字段后的 JSON 字段级差异/文本摘要，输出 Markdown + JSON 报告；有差异退出码 1、登录失败 2；2026-12-19 对 8081 录制 3 条只读流量重放 3/3 一致，离线自测 9 条 |
-| 集成 outbox | 审批通过/驳回与申请单同事务写 `t_integration_outbox`（`event_id` 幂等键）；定时任务签名后 POST 外部 OA：`HMAC-SHA256(secret, timestamp\nnonce\neventId\nsha256(payload))`，头带 `X-Event-Id / X-Timestamp / X-Nonce / X-Signature`；2xx 记录回执号并置 SENT，408/429/5xx/网络异常指数退避（5s 起翻倍、封顶 300s），超过 5 次转 DEAD，其余 4xx 直接 DEAD；管理员 `/integration/outbox` 对账页可看状态/重试次数/回执号，并可重置 DEAD 手工重投 |
+| 集成 outbox | 审批通过/驳回与申请单同事务写 `t_integration_outbox`（`event_id` 幂等键）；定时任务签名后 POST 外部 OA：`HMAC-SHA256(secret, timestamp\nnonce\neventId\nsha256(payload))`，头带 `X-Event-Id / X-Timestamp / X-Nonce / X-Signature`；2xx 记录回执号并置 SENT，408/429/5xx/网络异常指数退避（5s 起翻倍、封顶 300s），超过 5 次转 DEAD，其余 4xx 直接 DEAD；**多实例安全领取**：短事务 `SELECT … FOR UPDATE SKIP LOCKED` 选到期行并写 `claim_owner` / `lease_until` 租约，HTTP 投递在事务外，状态更新带 `claim_owner` fencing（租约被接管后旧实例返回 LOST），实例宕机租约到期后由其他实例重新认领；管理员 `/integration/outbox` 对账页可看状态/重试次数/回执号，并可重置 DEAD 手工重投 |
 
 ## 技术栈
 
@@ -80,7 +80,7 @@ flowchart LR
 | `t_biz_config` | 业务规则配置 key-value（冲突校验开关、时间窗、门数上限、审批模式） |
 | `t_enroll_apply` | 选课申请单；生成列 `active_key` 仅对 DRAFT/PENDING 生成 `sid-cid`，唯一索引防重复待审单 |
 | `t_approval_log` | 审批日志：动作、前后状态、操作人、意见 |
-| `t_integration_outbox` | 集成 outbox：幂等 `event_id`、payload、状态 PENDING/SENT/DEAD、重试次数、下次重试时间、HTTP 状态、错误、回执号 |
+| `t_integration_outbox` | 集成 outbox：幂等 `event_id`、payload、状态 PENDING/SENT/DEAD、重试次数、下次重试时间、HTTP 状态、错误、回执号、认领者 `claim_owner`、租约 `lease_until` |
 
 ## 一键启动
 
@@ -138,7 +138,7 @@ CourseHub
     │   ├── filter/                       # AccessLogFilter
     │   ├── util/                         # ExcelUtil、MD5Util、RedisCache、EnrollPolicy、EnrollApplyStateMachine、IntegrationSigner、OutboxPolicy
     │   └── experiment/                   # RedisCacheDemo、RedisGuardDemo、concurrency/ConcurrencyDemo
-    ├── test/java/                        # 63 条 JUnit 5 测试
+    ├── test/java/                        # 70 条 JUnit 5 测试
     └── resources/
         ├── application.yml
         ├── mapper/                       # MyBatis XML
@@ -181,7 +181,7 @@ CourseHub
 
 - [docs/database.md](docs/database.md)：9 张表的 ER 图、字段、四处设计上的取舍（联合主键、菜单即权限、日志不设外键、删除策略）
 - [docs/auth-flow.md](docs/auth-flow.md)：登录、权限校验、日志采集三张时序图，加 Excel 导入导出的流程，每个分支都能对上代码
-- [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 63 条 JUnit 分项
+- [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 70 条 JUnit 分项
 - [docs/code-review-checklist.md](docs/code-review-checklist.md)：代码审查自检表（权限两层、注入、转义、事务并发幂等、SQL 与性能、错误码、测试回归、提交约定），每条带仓库真实例子
 - [tools/ai_testgen/](tools/ai_testgen/README.md)：AI 测试用例生成与校验工具（契约 + 用例/缺陷检索 + GLM 生成 + 规则校验）；2026-12-18 实测 30 条生成、24 条通过校验（80.0%），含 10 条离线自测与边界说明
 - [tools/security_scan/](tools/security_scan/README.md)：安全基线扫描器（纯标准库，8 类 17 项：安全响应头/Cookie 属性/未登录拦截/师生越权/注入探针/登录限流/信息泄露/存储型 XSS）；2026-12-19 首扫发现 4 项未通过并完成修复，复扫 17/17 通过，含 13 条离线自测与修复前后报告
@@ -190,7 +190,7 @@ CourseHub
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
-- [src/test/java/](src/test/java/)：JUnit 5 测试 **63 条**（原 32 条 + 新增 31 条）：原有 MD5 工具类（9）、菜单权限过滤（5）、账号开通与改密（10）、选课人数统计转换（3）、选课时间冲突（5）；新增 `EnrollPolicyTest`（8，配置默认值/窗口边界/门数上限/校验）、`EnrollApplyStateMachineTest`（5，状态流转/动作/审批权限）、`IntegrationSignerTest`（6，SHA-256 与 HMAC 公开向量/篡改检测/时间戳）、`OutboxPolicyTest`（7，幂等键/payload 转义/回执解析/退避/DEAD 判定）、`MenuAuthorizationFilterEnrollAccessTest`（5，新增路径权限）
+- [src/test/java/](src/test/java/)：JUnit 5 测试 **70 条**（含新增 7 条 outbox 多实例领取/租约测试）（原 32 条 + 新增 31 条）：原有 MD5 工具类（9）、菜单权限过滤（5）、账号开通与改密（10）、选课人数统计转换（3）、选课时间冲突（5）；新增 `EnrollPolicyTest`（8，配置默认值/窗口边界/门数上限/校验）、`EnrollApplyStateMachineTest`（5，状态流转/动作/审批权限）、`IntegrationSignerTest`（6，SHA-256 与 HMAC 公开向量/篡改检测/时间戳）、`OutboxPolicyTest`（7，幂等键/payload 转义/回执解析/退避/DEAD 判定）、`MenuAuthorizationFilterEnrollAccessTest`（5，新增路径权限）
 - [sql/migrate_user_account.sql](sql/migrate_user_account.sql)：手工版账号升级脚本；应用启动时由 `AccountDataMigration` 自动执行同一套幂等升级（同时补齐 3 张新表、默认配置、新菜单），一般无需手跑
 - [tests/ui/](tests/ui/)：Playwright + pytest UI 自动化 9 条，覆盖登录校验、学生选课/时间冲突/退课、越权访问、教师成绩查询、改密校验、管理员操作日志；失败自动截图，详见 [tests/ui/README.md](tests/ui/README.md)
 - [tests/api/](tests/api/)：pytest + requests 接口自动化 **33 条**（原 13 条 + 新增 10 条 `test_enroll_approval_api.py`：申请→审批→落选课、重复申请 409、草稿→提交、驳回不落选课、2 线程并发审批只生效一次、越权审批 403、审批模式拦截直接选课、时间窗/门数上限即时生效、冲突校验开关、outbox 记录与页面权限；另 10 条 `test_security_api.py`：未登录拦截、登出会话失效、登录 SQL 注入、连续失败锁定 429、教师访问管理员接口 403、申请参数防篡改、存储型 XSS 转义、查询 SQL 注入无效、改密校验、响应不含敏感字段）；详见 [tests/api/README.md](tests/api/README.md)
@@ -211,7 +211,7 @@ pytest tests/api -v
 pytest tests/ui -v
 ```
 
-测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **105 条**（JUnit 63 + 接口 33 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
+测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **112 条**（JUnit 70 + 接口 33 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
 
 ### 安全基线扫描（2026-12-19）
 
@@ -243,7 +243,8 @@ CAPTCHA_ENABLED=false mvn spring-boot:run -Dspring-boot.run.arguments=\
 - 申请与审批：学生 `20240001` 在 `/enroll/my` 选课并提交申请 → 任课教师 `T2024012`（机器学习导论）在 `/enroll/pending` 通过 → 学生已选由 4 门变 5 门，`t_approval_log` 记 SUBMIT/APPROVE，`t_integration_outbox` 新增 `ENROLL_APPROVED:{applyId}`。
 - 业务规则：管理员 `/enroll/admin/config` 修改后立即生效（时间窗、门数上限、冲突校验开关、审批模式）；非法配置返回 400。
 - 集成投递（2026-12-18 本机实测）：正常回调 SENT 并拿到回执号；`/oa/_fault?status=500&count=2` 注入 2 次 500 后重试成功（`retryCount=2`、`lastHttpStatus=200`、有回执）；注入 10 次 500 时 3 次（`max-retries=3`）后转 DEAD（`lastError=HTTP 500 …`），`/integration/retry` 重置后再次投递成功；mock OA 对过期时间戳与错误签名均返回 401。
-- 实测：`mvn test` 63/63 通过；`pytest tests/api` 33/33 通过（7.94s，含 10 条安全与权限用例）；`pytest tests/ui` 9/9 通过（42.91s）。默认配置下原有 13 条接口与 9 条 UI 用例全部保持通过。
+- 实测：`mvnw.cmd test`（等价 `mvn test`）70/70 通过；`pytest tests/api` 33/33 通过（7.94s，含 10 条安全与权限用例）；`pytest tests/ui` 9/9 通过（42.91s）。默认配置下原有 13 条接口与 9 条 UI 用例全部保持通过。
+- 本机没有 `mvn` 时：直接运行 `mvnw.cmd test`，它会依次查找 `MAVEN_CMD`、PATH、`MAVEN_HOME`、`IDEA_HOME` 和 IntelliJ 自带 Maven；也可手动 `set MAVEN_CMD=D:\idea\...\plugins\maven\lib\maven3\bin\mvn.cmd`。
 
 选课并发一致性：`ScoreServiceImpl.enroll/drop` 在 `@Transactional` 内先 `lockStudentForUpdate` 锁定学生行，同一学生选课/退课串行执行；`enroll` 捕获 `DuplicateKeyException`，并发重复提交返回统一业务错误 JSON。接口自动化包含 5 线程重复选课（仅 1 次成功）与 2 线程并发选冲突课程（仅 1 门成功、另 1 个返回 409）两条用例。
 
@@ -275,8 +276,8 @@ UI 用例发现并修复了选课时间冲突检测失效问题：`ScoreMapper.f
 - 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
-- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 63 条、接口 33 条（含并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条；未做课程容量/超卖与性能压测。
-- 新模块的边界：客户化配置是 DB 行级 key-value，只有 5 项规则、没有配置版本/灰度；审批流是单级审批（学生提交 → 任课教师/管理员一次通过或驳回），没有多级会签/转审；outbox 投递由单实例 `@Scheduled` 轮询，未做分布式抢占锁（多实例部署需加 `SELECT … FOR UPDATE SKIP LOCKED` 或独立调度）；签名密钥放在配置项里，未接 KMS；mock OA 只用于本机联调，不替代真实第三方系统联调。
+- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 70 条、接口 33 条（含并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条；未做课程容量/超卖与性能压测。
+- 新模块的边界：客户化配置是 DB 行级 key-value，只有 5 项规则、没有配置版本/灰度；审批流是单级审批（学生提交 → 任课教师/管理员一次通过或驳回），没有多级会签/转审；outbox 投递已支持多实例安全领取：每个实例各自 `@Scheduled` 轮询，先在短事务里 `FOR UPDATE SKIP LOCKED` 选到期行并写认领者 `claim_owner` + 租约 `lease_until`，HTTP 投递在事务外，状态更新带 `claim_owner` fencing（租约被接管时更新 0 行、返回 LOST）；实例宕机租约到期后可由其他实例重新认领。边界：领取逻辑有 7 条 JUnit（含租约接管返回 LOST），**没有在真实多实例 + MySQL 集群上做过并发压测**，租约时长（默认 30s）和批次大小需按实际投递耗时调；签名密钥放在配置项里，未接 KMS；mock OA 只用于本机联调，不替代真实第三方系统联调。
 - 没做过压力测试。"万级数据分页是毫秒级"是本地试出来的感受，不是测出来的数。索引也只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补。
 
 ## Redis 缓存小实验（选做，零新增依赖）

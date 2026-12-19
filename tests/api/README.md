@@ -1,6 +1,6 @@
 # CourseHub 接口自动化测试（pytest + requests）
 
-33 条 HTTP 接口用例，与 JUnit 单测（63 条）、Playwright UI 测试（9 条）组成三层测试。
+33 条 HTTP 接口用例，与 JUnit 单测（70 条）、Playwright UI 测试（9 条）组成三层测试。
 
 ## 覆盖范围
 
@@ -47,9 +47,9 @@ $env:CAPTCHA_ENABLED = "false"
 mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
 
 # 安装依赖（可复用 tests/ui 的 venv）
-D:\trae_envs\coursehub-ui\Scripts\pip install -r tests/api/requirements.txt
+.\.venv\Scripts\pip install -r tests/api/requirements.txt
 $env:COURSEHUB_BASE_URL = "http://127.0.0.1:8081"
-D:\trae_envs\coursehub-ui\Scripts\python -m pytest tests/api -v
+.\.venv\Scripts\python -m pytest tests/api -v
 ```
 
 ## 数据清理与隔离
