@@ -1,0 +1,78 @@
+{
+  "target": "http://127.0.0.1:8081",
+  "meta": {
+    "type": "meta",
+    "tool": "coursehub-traffic-replay/1",
+    "scenario": "CourseHub 学生只读基线",
+    "captured_at": "2026-12-19T06:05:25+00:00",
+    "base_url": "http://127.0.0.1:8081",
+    "users": {
+      "student": {
+        "username": "20240001",
+        "password": "123456"
+      }
+    },
+    "steps": 3
+  },
+  "summary": {
+    "total": 3,
+    "pass": 3,
+    "diff": 0,
+    "error": 0
+  },
+  "ignored": [
+    "timestamp",
+    "createTime",
+    "updateTime",
+    "createTimeStr",
+    "updateTimeStr",
+    "serverTime",
+    "traceId",
+    "requestId",
+    "token",
+    "sessionId",
+    "csrf"
+  ],
+  "results": [
+    {
+      "index": 1,
+      "name": "登录页",
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/login",
+      "expectedStatus": 200,
+      "actualStatus": 200,
+      "statusMatch": true,
+      "diffs": [],
+      "verdict": "PASS",
+      "error": null
+    },
+    {
+      "index": 2,
+      "name": "学生我的申请接口",
+      "role": "student",
+      "method": "GET",
+      "path": "/enroll/api/my",
+      "expectedStatus": 200,
+      "actualStatus": 200,
+      "statusMatch": true,
+      "diffs": [],
+      "verdict": "PASS",
+      "error": null
+    },
+    {
+      "index": 3,
+      "name": "学生选课列表页",
+      "role": "student",
+      "method": "GET",
+      "path": "/sc/list",
+      "expectedStatus": 200,
+      "actualStatus": 200,
+      "statusMatch": true,
+      "diffs": [],
+      "verdict": "PASS",
+      "error": null
+    }
+  ],
+  "elapsedSec": 0.252
+}

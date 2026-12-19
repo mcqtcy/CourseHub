@@ -1,0 +1,11 @@
+{
+  "name": "CourseHub 学生只读基线",
+  "users": {
+    "student": {"username": "20240001", "password": "123456"}
+  },
+  "steps": [
+    {"name": "登录页", "role": "anonymous", "method": "GET", "path": "/login"},
+    {"name": "学生我的申请接口", "role": "student", "method": "GET", "path": "/enroll/api/my"},
+    {"name": "学生选课列表页", "role": "student", "method": "GET", "path": "/sc/list"}
+  ]
+}

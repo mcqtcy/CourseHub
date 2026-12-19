@@ -87,3 +87,18 @@ jobs:
         env:
           COURSEHUB_BASE_URL: http://127.0.0.1:8081
         run: python -m pytest tests/ui -v --tb=short
+
+  tools-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: 安装 pytest
+        run: python -m pip install -q pytest
+
+      - name: 本地工具离线自测（流量回放 9 + 安全扫描 13 + 信号流水线 9）
+        run: python -m pytest tools/traffic_replay/tests tools/security_scan/tests tools/signal_pipeline/tests -q

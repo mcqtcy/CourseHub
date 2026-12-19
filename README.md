@@ -29,6 +29,7 @@
 | 选课申请审批 | 学生提交申请/存草稿/撤回，教师只审批自己所教课程、管理员可审全部；状态机 DRAFT→PENDING→APPROVED/REJECTED、DRAFT/PENDING→WITHDRAWN；审批用 `UPDATE … WHERE status='PENDING'` CAS 防并发重复审批，通过后在同一事务里调用选课并落库，写 `t_approval_log` 审批日志；`uk_apply_active` 唯一索引保证同一学生同一课程同时只有一张待处理申请单 |
 | AI 用例生成与校验 | `tools/ai_testgen/`：接口契约 + 检索已有用例/缺陷（bigram 倒排 + TF-IDF/BM25）→ 调 GLM 生成用例 JSON → 规则校验（8 字段/角色/状态码/断言/引用/查重）→ `executor.py` 在 8081 测试库执行 24 条合法用例比状态码；2026-12-18 生成 30 条、合法 24 条（80.0%）；2026-12-19 执行符合 11/24（45.8%），绑定 4 个种子占位符后 14/24（58.3%）；离线自测 19 条（10 校验 + 9 执行）；只出草案与执行报告，不自动并入 `tests/` |
 | 安全基线扫描 | `tools/security_scan/`：纯标准库只读扫描器，8 类 17 项（安全响应头、Cookie 属性、未登录拦截、师生越权、登录/检索 SQL 注入、登录限流锁定、信息泄露、存储型 XSS 转义），输出 Markdown + JSON 报告，高管级别失败返回非 0 退出码；2026-12-19 首扫 12 通过 / 4 未通过（缺 3 个安全头 + 会话 Cookie 缺 SameSite）→ 加 `SecurityHeadersFilter` 与 `same-site: lax` 后复扫 17/17 通过，离线自测 13 条 |
+| 流量录制回放与比对 | `tools/traffic_replay/`：纯标准库，按场景录基线（多角色登录 + Cookie，GET/POST 与 query/form/json），重放比对状态码、内容类型与剔除易变字段后的 JSON 字段级差异/文本摘要，输出 Markdown + JSON 报告；有差异退出码 1、登录失败 2；2026-12-19 对 8081 录制 3 条只读流量重放 3/3 一致，离线自测 9 条 |
 | 集成 outbox | 审批通过/驳回与申请单同事务写 `t_integration_outbox`（`event_id` 幂等键）；定时任务签名后 POST 外部 OA：`HMAC-SHA256(secret, timestamp\nnonce\neventId\nsha256(payload))`，头带 `X-Event-Id / X-Timestamp / X-Nonce / X-Signature`；2xx 记录回执号并置 SENT，408/429/5xx/网络异常指数退避（5s 起翻倍、封顶 300s），超过 5 次转 DEAD，其余 4xx 直接 DEAD；管理员 `/integration/outbox` 对账页可看状态/重试次数/回执号，并可重置 DEAD 手工重投 |
 
 ## 技术栈
@@ -124,6 +125,7 @@ CourseHub
 ├── tools/ai_testgen/                     # AI 用例生成：契约 + 检索用例/缺陷库 + GLM 生成 + 规则校验 + 实测报告
 ├── tools/security_scan/                  # 安全基线扫描：纯标准库 8 类 17 项检查 + 离线自测 13 条 + 修复前后报告
 ├── tools/signal_pipeline/                # 车载信号分层与调度：ODS/DWD/DWS/ADS 四层 + 依赖/重试/幂等/告警 + 离线自测 9 条
+├── tools/traffic_replay/                 # 流量录制回放与比对：纯标准库录基线+重放+JSON 字段级差异报告 + 离线自测 9 条
 ├── tests/ui/                             # Playwright UI 自动化 9 条
 ├── tests/api/                            # pytest + requests 接口自动化 33 条（含 10 条安全与权限用例）
 └── src/main/
@@ -184,6 +186,7 @@ CourseHub
 - [tools/ai_testgen/](tools/ai_testgen/README.md)：AI 测试用例生成与校验工具（契约 + 用例/缺陷检索 + GLM 生成 + 规则校验）；2026-12-18 实测 30 条生成、24 条通过校验（80.0%），含 10 条离线自测与边界说明
 - [tools/security_scan/](tools/security_scan/README.md)：安全基线扫描器（纯标准库，8 类 17 项：安全响应头/Cookie 属性/未登录拦截/师生越权/注入探针/登录限流/信息泄露/存储型 XSS）；2026-12-19 首扫发现 4 项未通过并完成修复，复扫 17/17 通过，含 13 条离线自测与修复前后报告
 - [tools/signal_pipeline/](tools/signal_pipeline/README.md)：车载信号分层与调度小流水线（纯标准库 + SQLite）：ODS→DWD 清洗/拒绝→DWS 分钟特征→ADS 算法结果，依赖调度/指数退避重试/幂等/巡检告警；2026-12-19 实测 ODS 1052 → 合法 1032 + 拒绝 20 → DWS 180 → ADS 180（异常 7），9 条离线自测
+- [tools/traffic_replay/](tools/traffic_replay/README.md)：流量录制回放与比对（纯标准库）：按场景录基线（登录+Cookie+JSON/表单/文本），重放比对状态码与剔除易变字段后的业务字段差异，Markdown+JSON 报告，差异退出码 1、登录失败 2；2026-12-19 对 8081 实例录制 3 条只读流量重放 3/3 一致，9 条离线自测
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
