@@ -1,6 +1,6 @@
 # CourseHub 安全基线扫描（security_scan）
 
-面向「Web 安全基线 + 权限越权 + 注入探针」的只读扫描器：对着一个运行中的 CourseHub 实例跑 **7 类 17 项检查**，产出 Markdown + JSON 报告；存在「高」级别未通过项时返回非 0 退出码，可直接做 CI 门禁。全部脚本**零第三方依赖**（标准库 `urllib` + `http.cookiejar`）。
+面向「Web 安全基线 + 权限越权 + 注入探针」的只读扫描器：对着一个运行中的 CourseHub 实例跑 **8 类 17 项检查**，产出 Markdown + JSON 报告；存在「高」级别未通过项时返回非 0 退出码，可直接做 CI 门禁。全部脚本**零第三方依赖**（标准库 `urllib` + `http.cookiejar`）。
 
 ## 目录
 

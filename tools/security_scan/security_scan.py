@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """CourseHub 安全基线扫描（security_scan）。
 
-纯标准库实现的只读基线扫描器：对着一个运行中的 CourseHub 实例跑 7 类检查，
+纯标准库实现的只读基线扫描器：对着一个运行中的 CourseHub 实例跑 8 类检查，
 输出 Markdown + JSON 报告；发现「高」级别问题时返回非 0 退出码，可直接当 CI 门禁。
 
 检查类别：
