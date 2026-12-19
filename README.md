@@ -27,7 +27,7 @@
 | 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
 | 客户化配置 | `t_biz_config` 存 5 项选课业务规则（冲突校验开关、选课时间窗起止、每生选课门数上限、审批模式），管理员在 `/enroll/admin/config` 修改后下一次请求立即生效，无需改代码或重启；默认值与升级前一致 |
 | 选课申请审批 | 学生提交申请/存草稿/撤回，教师只审批自己所教课程、管理员可审全部；状态机 DRAFT→PENDING→APPROVED/REJECTED、DRAFT/PENDING→WITHDRAWN；审批用 `UPDATE … WHERE status='PENDING'` CAS 防并发重复审批，通过后在同一事务里调用选课并落库，写 `t_approval_log` 审批日志；`uk_apply_active` 唯一索引保证同一学生同一课程同时只有一张待处理申请单 |
-| AI 用例生成与校验 | `tools/ai_testgen/`：接口契约 + 检索已有用例/缺陷（bigram 倒排 + TF-IDF/BM25）→ 调 GLM 生成用例 JSON → 规则校验（8 字段/角色/状态码/断言/引用/查重）→ 报告；2026-12-18 实测 15 个接口生成 30 条、校验合法 24 条（80.0%），契约状态码冲突 3 条、引用为空 3 条、角色越界 3 条；校验器离线自测 10 条；只出草案，不自动并入 `tests/` |
+| AI 用例生成与校验 | `tools/ai_testgen/`：接口契约 + 检索已有用例/缺陷（bigram 倒排 + TF-IDF/BM25）→ 调 GLM 生成用例 JSON → 规则校验（8 字段/角色/状态码/断言/引用/查重）→ `executor.py` 在 8081 测试库执行 24 条合法用例比状态码；2026-12-18 生成 30 条、合法 24 条（80.0%）；2026-12-19 执行符合 11/24（45.8%），绑定 4 个种子占位符后 14/24（58.3%）；离线自测 19 条（10 校验 + 9 执行）；只出草案与执行报告，不自动并入 `tests/` |
 | 安全基线扫描 | `tools/security_scan/`：纯标准库只读扫描器，8 类 17 项（安全响应头、Cookie 属性、未登录拦截、师生越权、登录/检索 SQL 注入、登录限流锁定、信息泄露、存储型 XSS 转义），输出 Markdown + JSON 报告，高管级别失败返回非 0 退出码；2026-12-19 首扫 12 通过 / 4 未通过（缺 3 个安全头 + 会话 Cookie 缺 SameSite）→ 加 `SecurityHeadersFilter` 与 `same-site: lax` 后复扫 17/17 通过，离线自测 13 条 |
 | 集成 outbox | 审批通过/驳回与申请单同事务写 `t_integration_outbox`（`event_id` 幂等键）；定时任务签名后 POST 外部 OA：`HMAC-SHA256(secret, timestamp\nnonce\neventId\nsha256(payload))`，头带 `X-Event-Id / X-Timestamp / X-Nonce / X-Signature`；2xx 记录回执号并置 SENT，408/429/5xx/网络异常指数退避（5s 起翻倍、封顶 300s），超过 5 次转 DEAD，其余 4xx 直接 DEAD；管理员 `/integration/outbox` 对账页可看状态/重试次数/回执号，并可重置 DEAD 手工重投 |
 

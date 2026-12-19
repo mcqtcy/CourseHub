@@ -1,0 +1,450 @@
+{
+  "summary": {
+    "total": 24,
+    "matched": 14,
+    "mismatched": 10,
+    "matchRate": 0.5833,
+    "placeholderCases": 0,
+    "loginErrors": {},
+    "mismatchReasons": {
+      "status_mismatch": 10
+    },
+    "target": "http://127.0.0.1:8081",
+    "title": ""
+  },
+  "results": [
+    {
+      "title": "密码错误锁定测试",
+      "method": "POST",
+      "path": "/login",
+      "role": "anonymous",
+      "kind": "json",
+      "expected": 429,
+      "observed": 500,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-01",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-27"
+      ]
+    },
+    {
+      "title": "正常路径：学生查看已选课程与成绩单",
+      "method": "GET",
+      "path": "/sc/myCourses",
+      "role": "student",
+      "kind": "page",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-02",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-06"
+      ]
+    },
+    {
+      "title": "正常选课",
+      "method": "POST",
+      "path": "/sc/enroll",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-03",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-08"
+      ]
+    },
+    {
+      "title": "选课时间冲突",
+      "method": "POST",
+      "path": "/sc/enroll",
+      "role": "student",
+      "kind": "json",
+      "expected": 409,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-03",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-20"
+      ]
+    },
+    {
+      "title": "退已有成绩的课程",
+      "method": "POST",
+      "path": "/sc/drop",
+      "role": "student",
+      "kind": "json",
+      "expected": 500,
+      "observed": 500,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-04",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-10"
+      ]
+    },
+    {
+      "title": "正常路径：学生查询自己的选课申请列表",
+      "method": "GET",
+      "path": "/enroll/api/my",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-05",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-29"
+      ]
+    },
+    {
+      "title": "高风险异常：学生尝试查询非本人选课申请列表",
+      "method": "GET",
+      "path": "/enroll/api/my",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-05",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-29"
+      ]
+    },
+    {
+      "title": "正常提交选课申请",
+      "method": "POST",
+      "path": "/enroll/apply",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-06",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-30"
+      ]
+    },
+    {
+      "title": "重复提交选课申请",
+      "method": "POST",
+      "path": "/enroll/apply",
+      "role": "student",
+      "kind": "json",
+      "expected": 409,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-06",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-30"
+      ]
+    },
+    {
+      "title": "正常路径：保存申请草稿",
+      "method": "POST",
+      "path": "/enroll/draft",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-07",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-16"
+      ]
+    },
+    {
+      "title": "高风险异常：重复提交申请",
+      "method": "POST",
+      "path": "/enroll/draft",
+      "role": "student",
+      "kind": "json",
+      "expected": 409,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-07",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-15"
+      ]
+    },
+    {
+      "title": "学生提交本人草稿成功",
+      "method": "POST",
+      "path": "/enroll/submitDraft",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-08",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-16"
+      ]
+    },
+    {
+      "title": "学生尝试提交非本人草稿失败",
+      "method": "POST",
+      "path": "/enroll/submitDraft",
+      "role": "student",
+      "kind": "json",
+      "expected": 409,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-08",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-19"
+      ]
+    },
+    {
+      "title": "正常路径：学生撤回本人DRAFT状态申请",
+      "method": "POST",
+      "path": "/enroll/withdraw",
+      "role": "student",
+      "kind": "json",
+      "expected": 200,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-09",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-16"
+      ]
+    },
+    {
+      "title": "高风险异常：学生尝试撤回本人PENDING状态申请",
+      "method": "POST",
+      "path": "/enroll/withdraw",
+      "role": "student",
+      "kind": "json",
+      "expected": 409,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-09",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-15"
+      ]
+    },
+    {
+      "title": "教师访问待审批列表",
+      "method": "GET",
+      "path": "/enroll/pending",
+      "role": "teacher",
+      "kind": "page",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-10",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-19"
+      ]
+    },
+    {
+      "title": "管理员访问待审批列表",
+      "method": "GET",
+      "path": "/enroll/pending",
+      "role": "admin",
+      "kind": "page",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-10",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-28"
+      ]
+    },
+    {
+      "title": "任课教师审批通过选课申请",
+      "method": "POST",
+      "path": "/enroll/approve",
+      "role": "teacher",
+      "kind": "json",
+      "expected": 200,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-11",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-14"
+      ]
+    },
+    {
+      "title": "非任课教师尝试审批选课申请",
+      "method": "POST",
+      "path": "/enroll/approve",
+      "role": "teacher",
+      "kind": "json",
+      "expected": 403,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-11",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-19"
+      ]
+    },
+    {
+      "title": "教师正常驳回申请",
+      "method": "POST",
+      "path": "/enroll/reject",
+      "role": "teacher",
+      "kind": "json",
+      "expected": 200,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-12",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-17"
+      ]
+    },
+    {
+      "title": "管理员越权驳回申请",
+      "method": "POST",
+      "path": "/enroll/reject",
+      "role": "admin",
+      "kind": "json",
+      "expected": 403,
+      "observed": 409,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-12",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-17"
+      ]
+    },
+    {
+      "title": "管理员正常读取业务规则配置",
+      "method": "GET",
+      "path": "/enroll/admin/config",
+      "role": "admin",
+      "kind": "page",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-13",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-22"
+      ]
+    },
+    {
+      "title": "高风险异常：管理员尝试保存非法配置",
+      "method": "POST",
+      "path": "/enroll/admin/config",
+      "role": "admin",
+      "kind": "json",
+      "expected": 400,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": false,
+      "placeholder": [],
+      "note": "status_mismatch",
+      "endpoint": "EP-14",
+      "caseIndex": 2,
+      "basedOn": [
+        "API-21",
+        "API-28"
+      ]
+    },
+    {
+      "title": "管理员正常访问对账汇总",
+      "method": "GET",
+      "path": "/integration/api/outbox",
+      "role": "admin",
+      "kind": "json",
+      "expected": 200,
+      "observed": 200,
+      "httpStatus": 200,
+      "matched": true,
+      "placeholder": [],
+      "note": "",
+      "endpoint": "EP-15",
+      "caseIndex": 1,
+      "basedOn": [
+        "API-23"
+      ]
+    }
+  ]
+}
