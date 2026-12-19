@@ -1,0 +1,174 @@
+{
+  "scanner": "CourseHub security_scan v1.0",
+  "base_url": "http://127.0.0.1:8081",
+  "generated_at": "2026-12-19 11:26:23",
+  "summary": {
+    "counts": {
+      "PASS": 12,
+      "FAIL": 4,
+      "SKIP": 1,
+      "ERROR": 0
+    },
+    "by_severity": {
+      "high": 0,
+      "medium": 3,
+      "low": 1,
+      "info": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "HDR-01",
+      "category": "安全响应头",
+      "name": "X-Content-Type-Options=nosniff",
+      "severity": "medium",
+      "status": "FAIL",
+      "detail": "响应头 缺失",
+      "evidence": "X-Content-Type-Options: <无>"
+    },
+    {
+      "id": "HDR-02",
+      "category": "安全响应头",
+      "name": "X-Frame-Options 防点击劫持",
+      "severity": "medium",
+      "status": "FAIL",
+      "detail": "响应头 缺失",
+      "evidence": "X-Frame-Options: <无>"
+    },
+    {
+      "id": "HDR-03",
+      "category": "安全响应头",
+      "name": "Referrer-Policy 引荐来源策略",
+      "severity": "low",
+      "status": "FAIL",
+      "detail": "响应头 缺失",
+      "evidence": "Referrer-Policy: <无>"
+    },
+    {
+      "id": "CKI-01",
+      "category": "Cookie 属性",
+      "name": "会话 Cookie 带 HttpOnly",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "会话 Cookie 带 HttpOnly",
+      "evidence": "JSESSIONID=1249***; Path=/; HttpOnly"
+    },
+    {
+      "id": "CKI-02",
+      "category": "Cookie 属性",
+      "name": "会话 Cookie 带 SameSite",
+      "severity": "medium",
+      "status": "FAIL",
+      "detail": "会话 Cookie 缺 SameSite",
+      "evidence": "JSESSIONID=1249***; Path=/; HttpOnly"
+    },
+    {
+      "id": "CKI-03",
+      "category": "Cookie 属性",
+      "name": "HTTPS 下会话 Cookie 带 Secure",
+      "severity": "low",
+      "status": "PASS",
+      "detail": "目标为 HTTP 本地实例，Secure 不适用（生产需 HTTPS）；当前 未带",
+      "evidence": "JSESSIONID=1249***; Path=/; HttpOnly"
+    },
+    {
+      "id": "ANM-01",
+      "category": "未登录拦截",
+      "name": "未登录 GET 受保护路由被拦截",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "10 条受保护 GET 路由全部拦截",
+      "evidence": ""
+    },
+    {
+      "id": "ANM-02",
+      "category": "未登录拦截",
+      "name": "未登录 POST 受保护路由被拦截",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "6 条受保护 POST 路由全部拦截",
+      "evidence": ""
+    },
+    {
+      "id": "ANM-03",
+      "category": "未登录拦截",
+      "name": "登出后旧会话立即失效",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "登录 200 -> 登出 302 -> 旧会话访问被拒",
+      "evidence": ""
+    },
+    {
+      "id": "ATZ-01",
+      "category": "越权访问",
+      "name": "教师不能访问管理员接口（403）",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "教师访问 5 条管理 GET + 3 条管理 POST 全部 403，本人页面正常",
+      "evidence": ""
+    },
+    {
+      "id": "ATZ-02",
+      "category": "越权访问",
+      "name": "学生不能访问管理/教师接口（403）",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "学生访问 6 条管理/教师 GET + 1 条管理 POST 全部 403，本人页面正常",
+      "evidence": ""
+    },
+    {
+      "id": "INJ-01",
+      "category": "注入探针",
+      "name": "登录接口 SQL 注入无效",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "两组注入串均未登录成功、未进入 /home",
+      "evidence": "payload: OR '1'='1"
+    },
+    {
+      "id": "INJ-02",
+      "category": "注入探针",
+      "name": "课程检索 SQL 注入无效",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "检索参数注入串返回 0 条且无 SQL 报错",
+      "evidence": "payload: ' OR '1'='1"
+    },
+    {
+      "id": "LCK-01",
+      "category": "登录限流",
+      "name": "连续 5 次错密锁定且不波及其他账号",
+      "severity": "high",
+      "status": "PASS",
+      "detail": "第 5 次错密锁定、第 6 次仍锁、其他账号登录正常",
+      "evidence": "测试账号: scan_lock_17e0f2d0"
+    },
+    {
+      "id": "INF-01",
+      "category": "信息泄露",
+      "name": "响应头不暴露服务端版本",
+      "severity": "low",
+      "status": "PASS",
+      "detail": "响应头未暴露服务端版本",
+      "evidence": ""
+    },
+    {
+      "id": "INF-02",
+      "category": "信息泄露",
+      "name": "错误页/接口不泄露堆栈与敏感字段",
+      "severity": "medium",
+      "status": "PASS",
+      "detail": "404 页无堆栈，接口响应无 password/salt/secret",
+      "evidence": ""
+    },
+    {
+      "id": "XSS-01",
+      "category": "存储型 XSS",
+      "name": "申请理由存储型 XSS 被转义",
+      "severity": "high",
+      "status": "SKIP",
+      "detail": "未启用写探针（加 --write-probes 才跑；会写入一条申请并撤回）",
+      "evidence": ""
+    }
+  ]
+}

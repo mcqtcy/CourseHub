@@ -28,6 +28,7 @@
 | 客户化配置 | `t_biz_config` 存 5 项选课业务规则（冲突校验开关、选课时间窗起止、每生选课门数上限、审批模式），管理员在 `/enroll/admin/config` 修改后下一次请求立即生效，无需改代码或重启；默认值与升级前一致 |
 | 选课申请审批 | 学生提交申请/存草稿/撤回，教师只审批自己所教课程、管理员可审全部；状态机 DRAFT→PENDING→APPROVED/REJECTED、DRAFT/PENDING→WITHDRAWN；审批用 `UPDATE … WHERE status='PENDING'` CAS 防并发重复审批，通过后在同一事务里调用选课并落库，写 `t_approval_log` 审批日志；`uk_apply_active` 唯一索引保证同一学生同一课程同时只有一张待处理申请单 |
 | AI 用例生成与校验 | `tools/ai_testgen/`：接口契约 + 检索已有用例/缺陷（bigram 倒排 + TF-IDF/BM25）→ 调 GLM 生成用例 JSON → 规则校验（8 字段/角色/状态码/断言/引用/查重）→ 报告；2026-12-18 实测 15 个接口生成 30 条、校验合法 24 条（80.0%），契约状态码冲突 3 条、引用为空 3 条、角色越界 3 条；校验器离线自测 10 条；只出草案，不自动并入 `tests/` |
+| 安全基线扫描 | `tools/security_scan/`：纯标准库只读扫描器，7 类 17 项（安全响应头、Cookie 属性、未登录拦截、师生越权、登录/检索 SQL 注入、登录限流锁定、信息泄露、存储型 XSS 转义），输出 Markdown + JSON 报告，高管级别失败返回非 0 退出码；2026-12-19 首扫 12 通过 / 4 未通过（缺 3 个安全头 + 会话 Cookie 缺 SameSite）→ 加 `SecurityHeadersFilter` 与 `same-site: lax` 后复扫 17/17 通过，离线自测 13 条 |
 | 集成 outbox | 审批通过/驳回与申请单同事务写 `t_integration_outbox`（`event_id` 幂等键）；定时任务签名后 POST 外部 OA：`HMAC-SHA256(secret, timestamp\nnonce\neventId\nsha256(payload))`，头带 `X-Event-Id / X-Timestamp / X-Nonce / X-Signature`；2xx 记录回执号并置 SENT，408/429/5xx/网络异常指数退避（5s 起翻倍、封顶 300s），超过 5 次转 DEAD，其余 4xx 直接 DEAD；管理员 `/integration/outbox` 对账页可看状态/重试次数/回执号，并可重置 DEAD 手工重投 |
 
 ## 技术栈
@@ -121,6 +122,7 @@ CourseHub
 ├── docs/                                 # 数据库、鉴权流程、设计模式、并发实验、产品文档；testing/ 与 api/ 为测试资产与接口说明
 ├── tools/mock_oa/MockOaServer.java       # 本机 mock OA（JDK HttpServer，无依赖），验签/幂等回执/故障注入
 ├── tools/ai_testgen/                     # AI 用例生成：契约 + 检索用例/缺陷库 + GLM 生成 + 规则校验 + 实测报告
+├── tools/security_scan/                  # 安全基线扫描：纯标准库 7 类 17 项检查 + 离线自测 13 条 + 修复前后报告
 ├── tests/ui/                             # Playwright UI 自动化 9 条
 ├── tests/api/                            # pytest + requests 接口自动化 33 条（含 10 条安全与权限用例）
 └── src/main/
@@ -179,6 +181,7 @@ CourseHub
 - [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 63 条 JUnit 分项
 - [docs/code-review-checklist.md](docs/code-review-checklist.md)：代码审查自检表（权限两层、注入、转义、事务并发幂等、SQL 与性能、错误码、测试回归、提交约定），每条带仓库真实例子
 - [tools/ai_testgen/](tools/ai_testgen/README.md)：AI 测试用例生成与校验工具（契约 + 用例/缺陷检索 + GLM 生成 + 规则校验）；2026-12-18 实测 30 条生成、24 条通过校验（80.0%），含 10 条离线自测与边界说明
+- [tools/security_scan/](tools/security_scan/README.md)：安全基线扫描器（纯标准库，7 类 17 项：安全响应头/Cookie 属性/未登录拦截/师生越权/注入探针/登录限流/信息泄露/存储型 XSS）；2026-12-19 首扫发现 4 项未通过并完成修复，复扫 17/17 通过，含 13 条离线自测与修复前后报告
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
@@ -204,6 +207,21 @@ pytest tests/ui -v
 ```
 
 测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **105 条**（JUnit 63 + 接口 33 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
+
+### 安全基线扫描（2026-12-19）
+
+```bash
+# 对关闭验证码的测试实例（8081）跑扫描；--write-probes 才执行 XSS 写探针（写入后撤回）
+python tools/security_scan/security_scan.py --base-url http://127.0.0.1:8081 \
+  --out tools/security_scan/reports/2026-12-19_report.md \
+  --json tools/security_scan/reports/2026-12-19_report.json
+python tools/security_scan/security_scan.py --base-url http://127.0.0.1:8081 --write-probes \
+  --out tools/security_scan/reports/2026-12-19_report.md --json tools/security_scan/reports/2026-12-19_report.json
+python -m pytest tools/security_scan/tests -q      # 离线自测 13 条
+```
+
+- 首扫（修复前）：通过 12 / 未通过 4（HDR-01/02/03 三个安全响应头缺失，CKI-02 会话 Cookie 缺 SameSite）。修复：新增 `filter/SecurityHeadersFilter`（nosniff + SAMEORIGIN + strict-origin-when-cross-origin），`application.yml` 会话 Cookie 加 `http-only: true` 与 `same-site: lax`。
+- 复扫（含写探针）：17/17 通过，退出码 0；回归 `pytest tests/api` 33/33 通过。报告见 `tools/security_scan/reports/`，细节与边界见 [tools/security_scan/README.md](tools/security_scan/README.md)。
 
 ### 选课审批 / 客户化配置 / 集成 outbox 本地验证
 

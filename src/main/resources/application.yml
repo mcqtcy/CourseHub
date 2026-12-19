@@ -2,6 +2,10 @@ server:
   port: 8080
   servlet:
     context-path: /
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
 
 spring:
   datasource:
