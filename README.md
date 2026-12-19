@@ -123,6 +123,7 @@ CourseHub
 ├── tools/mock_oa/MockOaServer.java       # 本机 mock OA（JDK HttpServer，无依赖），验签/幂等回执/故障注入
 ├── tools/ai_testgen/                     # AI 用例生成：契约 + 检索用例/缺陷库 + GLM 生成 + 规则校验 + 实测报告
 ├── tools/security_scan/                  # 安全基线扫描：纯标准库 8 类 17 项检查 + 离线自测 13 条 + 修复前后报告
+├── tools/signal_pipeline/                # 车载信号分层与调度：ODS/DWD/DWS/ADS 四层 + 依赖/重试/幂等/告警 + 离线自测 9 条
 ├── tests/ui/                             # Playwright UI 自动化 9 条
 ├── tests/api/                            # pytest + requests 接口自动化 33 条（含 10 条安全与权限用例）
 └── src/main/
@@ -182,6 +183,7 @@ CourseHub
 - [docs/code-review-checklist.md](docs/code-review-checklist.md)：代码审查自检表（权限两层、注入、转义、事务并发幂等、SQL 与性能、错误码、测试回归、提交约定），每条带仓库真实例子
 - [tools/ai_testgen/](tools/ai_testgen/README.md)：AI 测试用例生成与校验工具（契约 + 用例/缺陷检索 + GLM 生成 + 规则校验）；2026-12-18 实测 30 条生成、24 条通过校验（80.0%），含 10 条离线自测与边界说明
 - [tools/security_scan/](tools/security_scan/README.md)：安全基线扫描器（纯标准库，8 类 17 项：安全响应头/Cookie 属性/未登录拦截/师生越权/注入探针/登录限流/信息泄露/存储型 XSS）；2026-12-19 首扫发现 4 项未通过并完成修复，复扫 17/17 通过，含 13 条离线自测与修复前后报告
+- [tools/signal_pipeline/](tools/signal_pipeline/README.md)：车载信号分层与调度小流水线（纯标准库 + SQLite）：ODS→DWD 清洗/拒绝→DWS 分钟特征→ADS 算法结果，依赖调度/指数退避重试/幂等/巡检告警；2026-12-19 实测 ODS 1052 → 合法 1032 + 拒绝 20 → DWS 180 → ADS 180（异常 7），9 条离线自测
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径

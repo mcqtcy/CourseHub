@@ -1,0 +1,74 @@
+{
+  "batch_id": "B-2026-12-19",
+  "devices": 6,
+  "minutes": 10,
+  "interval_sec": 10,
+  "known_total": 1080,
+  "generated_raw": 1052,
+  "status": "SUCCESS",
+  "jobs": [
+    {
+      "job": "ods_ingest",
+      "attempts": 1,
+      "status": "SUCCESS",
+      "rows_in": 1052,
+      "rows_out": 1052,
+      "rows_reject": 0,
+      "cost_ms": 21,
+      "note": ""
+    },
+    {
+      "job": "dwd_clean",
+      "attempts": 1,
+      "status": "SUCCESS",
+      "rows_in": 1052,
+      "rows_out": 1032,
+      "rows_reject": 20,
+      "cost_ms": 19,
+      "note": ""
+    },
+    {
+      "job": "dws_feature",
+      "attempts": 1,
+      "status": "SUCCESS",
+      "rows_in": 1032,
+      "rows_out": 180,
+      "rows_reject": 0,
+      "cost_ms": 13,
+      "note": ""
+    },
+    {
+      "job": "ads_score",
+      "attempts": 1,
+      "status": "SUCCESS",
+      "rows_in": 180,
+      "rows_out": 180,
+      "rows_reject": 0,
+      "cost_ms": 10,
+      "note": ""
+    }
+  ],
+  "retries": 0,
+  "alerts": [
+    {
+      "job": "ads_score",
+      "level": "WARN",
+      "message": "算法层巡检：HIGH 异常 1 条、MEDIUM 6 条（按 设备×信号×分钟 统计）"
+    }
+  ],
+  "fail_plan": {},
+  "layers": {
+    "ods_raw": 1052,
+    "dwd_clean": 1032,
+    "dwd_reject": 20,
+    "dws_1min": 180,
+    "ads_algo": 180,
+    "ads_anomaly": 7,
+    "ads_high": 1,
+    "ads_medium": 6
+  },
+  "rejectReasons": {
+    "out_of_range": 17,
+    "duplicate": 3
+  }
+}
