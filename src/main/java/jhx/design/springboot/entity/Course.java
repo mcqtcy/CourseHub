@@ -9,6 +9,9 @@ public class Course {
     private Integer dayOfWeek;
     private Integer startSection;
     private Integer endSection;
+    private Integer capacity;
+    // 选课列表展示用：当前已选人数（由子查询统计，不落冗余列）
+    private Integer enrolled;
     // 学生选课视图用：该课程的成绩（未出成绩为 null）
     private Double score;
 
@@ -30,6 +33,10 @@ public class Course {
     public void setStartSection(Integer startSection) { this.startSection = startSection; }
     public Integer getEndSection() { return endSection; }
     public void setEndSection(Integer endSection) { this.endSection = endSection; }
+    public Integer getCapacity() { return capacity; }
+    public void setCapacity(Integer capacity) { this.capacity = capacity; }
+    public Integer getEnrolled() { return enrolled; }
+    public void setEnrolled(Integer enrolled) { this.enrolled = enrolled; }
     public Double getScore() { return score; }
     public void setScore(Double score) { this.score = score; }
 

@@ -1,6 +1,6 @@
 # CourseHub 测试报告（实测汇总）
 
-> 注：本文件为 2026-12-17 的测试快照（当时 32 / 13 / 9）。2026-12-18 新增审批流、客户化配置、outbox 与安全用例后，当前口径以仓库 README 为准：**JUnit 63 + 接口 33 + UI 9 = 105 条**，全量通过；最新结果见 README 与 [tests/api/README.md](../../tests/api/README.md)。
+> 注：本文件为 2026-12-17 的测试快照（当时 32 / 13 / 9）。2026-12-18 新增审批流、客户化配置、outbox 与安全用例、2026-12-22 新增容量并发用例后，当前口径以仓库 README 为准：**JUnit 70 + 接口 34 + UI 9 = 113 条**，全量通过；最新结果见 README 与 [tests/api/README.md](../../tests/api/README.md)。
 
 - 测试日期：2026-12-17 / 2026-12-18
 - 环境：Windows + Java 21（编译目标 Java 17）+ MySQL `course_sys` + 8081 测试实例（验证码关闭）
@@ -47,5 +47,5 @@
 
 ## 六、未覆盖与限制
 
-- 未测 Excel 导入导出大文件、跨浏览器（仅 Edge/Chromium）、容量超卖（当前模型无课程容量字段）。性能方面 2026-12-22 另补了本地 HTTP 基线压测，见 [load-test-report.md](load-test-report.md)。
+- 未测 Excel 导入导出大文件、跨浏览器（仅 Edge/Chromium）、候补队列/抢课限流。容量与防超卖已由接口并发用例覆盖（[capacity-and-oversell.md](capacity-and-oversell.md)）；性能方面 2026-12-22 补了本地 HTTP 压测并完成访问日志异步批量优化，见 [load-test-report.md](load-test-report.md)。
 - 登录失败锁定 10 分钟未在自动化中真实等待验证（避免污染真实账号锁定状态）。

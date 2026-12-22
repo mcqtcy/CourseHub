@@ -29,6 +29,10 @@
             <input type="number" step="0.5" name="credit" th:value="${course.credit}">
         </div>
         <div class="form-item">
+            <label>课程容量</label>
+            <input type="number" name="capacity" min="1" step="1" th:value="${course.capacity}" required>
+        </div>
+        <div class="form-item">
             <label>授课教师</label>
             <select name="tid">
                 <option th:each="t : ${teachers}"

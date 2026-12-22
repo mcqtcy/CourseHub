@@ -48,17 +48,25 @@
         <h4 style="margin-top:24px">可选课程（<span th:text="${available.size()}">0</span> 门）</h4>
         <table>
             <tr>
-                <th>课程编号</th><th>课程名称</th><th>学分</th><th>授课教师</th><th>操作</th>
+                <th>课程编号</th><th>课程名称</th><th>学分</th><th>授课教师</th><th>已选 / 容量</th><th>操作</th>
             </tr>
             <tr th:each="c : ${available}">
                 <td th:text="${c.cid}"></td>
                 <td th:text="${c.cname}"></td>
                 <td th:text="${c.credit}"></td>
                 <td th:text="${c.tname}"></td>
-                <td><button type="button" class="btn btn-add" th:attr="data-cid=${c.cid}" onclick="enrollCourse(this)">选课</button></td>
+                <td>
+                    <span th:if="${c.capacity != null}" th:text="|${c.enrolled}/${c.capacity}|"></span>
+                    <span th:if="${c.capacity == null}" th:text="|${c.enrolled}/不限|"></span>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-add" th:if="${c.capacity == null or c.enrolled lt c.capacity}"
+                            th:attr="data-cid=${c.cid}" onclick="enrollCourse(this)">选课</button>
+                    <span th:if="${c.capacity != null and c.enrolled ge c.capacity}" style="color:#b33a3a">已满</span>
+                </td>
             </tr>
             <tr th:if="${#lists.isEmpty(available)}">
-                <td colspan="5" style="text-align:center;color:#999">没有更多可选课程</td>
+                <td colspan="6" style="text-align:center;color:#999">没有更多可选课程</td>
             </tr>
         </table>
     </div>

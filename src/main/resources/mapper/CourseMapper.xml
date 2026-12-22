@@ -11,6 +11,7 @@
         <result column="day_of_week" property="dayOfWeek"/>
         <result column="start_section" property="startSection"/>
         <result column="end_section" property="endSection"/>
+        <result column="capacity" property="capacity"/>
     </resultMap>
 
     <select id="findAll" resultMap="CourseMap">
@@ -23,6 +24,9 @@
         from t_course c
                  left join t_teacher t on c.tid = t.tid
         where c.cid = #{cid}
+    </select>
+    <select id="lockByIdForUpdate" resultMap="CourseMap" parameterType="int">
+        select * from t_course where cid = #{cid} for update
     </select>
     <select id="findPageList" resultMap="CourseMap">
         select c.*, t.t_name as tname
@@ -39,19 +43,21 @@
         order by c.cid
     </select>
     <insert id="add" parameterType="jhx.design.springboot.entity.Course">
-        insert into t_course(cname,credit,tid,day_of_week,start_section,end_section)
+        insert into t_course(cname,credit,tid,day_of_week,start_section,end_section,capacity)
         values(#{cname},#{credit},#{tid},
                coalesce(#{dayOfWeek,jdbcType=INTEGER},1),
                coalesce(#{startSection,jdbcType=INTEGER},1),
-               coalesce(#{endSection,jdbcType=INTEGER},2))
+               coalesce(#{endSection,jdbcType=INTEGER},2),
+               coalesce(#{capacity,jdbcType=INTEGER},50))
     </insert>
     <insert id="batchAdd">
-        insert into t_course(cname, credit, tid, day_of_week, start_section, end_section) values
+        insert into t_course(cname, credit, tid, day_of_week, start_section, end_section, capacity) values
         <foreach collection="list" item="c" separator=",">
             (#{c.cname}, #{c.credit}, #{c.tid},
              coalesce(#{c.dayOfWeek,jdbcType=INTEGER},1),
              coalesce(#{c.startSection,jdbcType=INTEGER},1),
-             coalesce(#{c.endSection,jdbcType=INTEGER},2))
+             coalesce(#{c.endSection,jdbcType=INTEGER},2),
+             coalesce(#{c.capacity,jdbcType=INTEGER},50))
         </foreach>
     </insert>
     <update id="update" parameterType="jhx.design.springboot.entity.Course">
@@ -59,7 +65,8 @@
         set cname=#{cname}, credit=#{credit}, tid=#{tid},
             day_of_week=coalesce(#{dayOfWeek,jdbcType=INTEGER},day_of_week),
             start_section=coalesce(#{startSection,jdbcType=INTEGER},start_section),
-            end_section=coalesce(#{endSection,jdbcType=INTEGER},end_section)
+            end_section=coalesce(#{endSection,jdbcType=INTEGER},end_section),
+            capacity=coalesce(#{capacity,jdbcType=INTEGER},capacity)
         where cid=#{cid}
     </update>
     <delete id="delete" parameterType="int">

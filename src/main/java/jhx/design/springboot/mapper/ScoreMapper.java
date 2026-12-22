@@ -16,6 +16,8 @@ public interface ScoreMapper {
     List<Course> findCoursesByTeacher(@Param("tid") Integer tid);
     List<Integer> findStudentIdsByTeacher(@Param("tid") Integer tid);
     Score findBySidAndCid(Integer sid, Integer cid);
+    /** 锁定并返回某课程已选学生 sid，用于容量校验前读取最新已选人数。 */
+    List<Integer> lockEnrolledStudentIds(Integer cid);
     int add(Score sc);
     int batchAdd(List<Score> list);
     int update(Score sc);

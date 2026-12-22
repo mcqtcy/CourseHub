@@ -36,7 +36,9 @@
         select sid from t_student where sid = #{sid} for update
     </select>
     <select id="findUnselectedCourses" resultType="jhx.design.springboot.entity.Course">
-        select c.cid, c.cname, c.credit, c.tid, t.t_name as tname
+        select c.cid, c.cname, c.credit, c.tid, c.capacity,
+               (select count(*) from t_sc sc2 where sc2.cid = c.cid) as enrolled,
+               t.t_name as tname
         from t_course c
         left join t_teacher t on c.tid = t.tid
         where c.cid not in (select cid from t_sc where sid = #{sid})
@@ -44,7 +46,7 @@
     </select>
     <select id="findSelectedCourses" resultType="jhx.design.springboot.entity.Course">
         select c.cid, c.cname, c.credit, c.tid, c.day_of_week, c.start_section, c.end_section,
-               t.t_name as tname, sc.score
+               c.capacity, t.t_name as tname, sc.score
         from t_sc sc
         join t_course c on sc.cid = c.cid
         left join t_teacher t on c.tid = t.tid
@@ -71,6 +73,10 @@
                  left join t_student s on sc.sid = s.sid
                  left join t_course c on sc.cid = c.cid
         where sc.sid = #{sid} and sc.cid = #{cid}
+    </select>
+    <!-- 锁定读，绕过 REPEATABLE READ 的旧快照；调用前已持有课程行锁 -->
+    <select id="lockEnrolledStudentIds" resultType="java.lang.Integer">
+        select sid from t_sc where cid = #{cid} for update
     </select>
     <insert id="add" parameterType="jhx.design.springboot.entity.Score">
         insert into t_sc(sid,cid,score)

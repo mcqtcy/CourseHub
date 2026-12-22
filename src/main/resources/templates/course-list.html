@@ -42,7 +42,7 @@
             <th>学分</th>
             <th>上课时间</th>
             <th>授课教师</th>
-            <th>已选人数</th>
+            <th>已选人数 / 容量</th>
             <th th:if="${session.user.admin or session.user.teacher}">操作</th>
         </tr>
         <tr th:each="c : ${page.list}">
@@ -56,7 +56,7 @@
                 <span th:if="${c.dayOfWeek == null}" style="color:#999;">待排</span>
             </td>
             <td th:text="${c.tname}"></td>
-            <td th:attr="data-enroll-cid=${c.cid}" style="color:#999;">加载中…</td>
+            <td th:attr="data-enroll-cid=${c.cid},data-enroll-cap=${c.capacity}" style="color:#999;">加载中…</td>
             <td th:if="${session.user.admin or session.user.teacher}">
                 <a th:href="@{/course/toUpdate(cid=${c.cid})}" class="btn btn-edit">修改</a>
                 <a th:href="@{/course/delete(cid=${c.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
@@ -88,7 +88,10 @@
         .then(function (stats) {
             cells.forEach(function (td) {
                 var n = stats[td.getAttribute('data-enroll-cid')] || 0;
-                td.innerHTML = '<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:#eef7ef;color:#2f7a3d;font-size:12px;">' + n + ' 人</span>';
+                var cap = td.getAttribute('data-enroll-cap');
+                var full = cap && n >= Number(cap);
+                var color = full ? 'background:#fdeeee;color:#b33a3a;' : 'background:#eef7ef;color:#2f7a3d;';
+                td.innerHTML = '<span style="display:inline-block;padding:2px 8px;border-radius:10px;' + color + 'font-size:12px;">' + n + ' / ' + (cap || '不限') + ' 人</span>';
             });
         })
         .catch(function () {

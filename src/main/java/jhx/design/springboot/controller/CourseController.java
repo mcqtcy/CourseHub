@@ -129,11 +129,12 @@ public class CourseController {
                     c.getCid() == null ? "" : String.valueOf(c.getCid()),
                     c.getCname() == null ? "" : c.getCname(),
                     c.getCredit() == null ? "" : String.valueOf(c.getCredit()),
-                    c.getTid() == null ? "" : String.valueOf(c.getTid())
+                    c.getTid() == null ? "" : String.valueOf(c.getTid()),
+                    c.getCapacity() == null ? "" : String.valueOf(c.getCapacity())
             });
         }
         byte[] data = ExcelUtil.export("课程信息",
-                new String[]{"课程编号", "课程名称", "学分", "教师编号"}, rows);
+                new String[]{"课程编号", "课程名称", "学分", "教师编号", "课程容量"}, rows);
         ExcelUtil.write(response, data, "courses.xlsx");
     }
 
@@ -148,6 +149,9 @@ public class CourseController {
             c.setCname(r[1]);
             c.setCredit(ExcelUtil.toDouble(r[2]));
             c.setTid(ExcelUtil.toInt(r[3]));
+            if (r.length >= 5 && !r[4].isEmpty()) {
+                c.setCapacity(ExcelUtil.toInt(r[4]));
+            }
             list.add(c);
         }
         courseService.batchAdd(list);

@@ -1,6 +1,6 @@
 # CourseHub 测试计划
 
-> 注：本文件为 2026-12-17 的测试计划基线（32 / 13 / 9）。2026-12-18 新增审批流、客户化配置、outbox 与安全用例后，当前口径为 **JUnit 63 + 接口 33 + UI 9 = 105 条**（全量通过），另有安全基线扫描 17 项；设计依据与三块测试点追溯见 [test-design.md](test-design.md)。
+> 注：本文件为 2026-12-17 的测试计划基线（32 / 13 / 9）。2026-12-18 新增审批流、客户化配置、outbox 与安全用例、2026-12-22 新增容量并发用例后，当前口径为 **JUnit 70 + 接口 34 + UI 9 = 113 条**（全量通过），另有安全基线扫描 17 项；设计依据与三块测试点追溯见 [test-design.md](test-design.md)。
 
 ## 1. 测试目标与范围
 
@@ -42,4 +42,4 @@ CourseHub（教务选课与成绩管理系统）核心风险集中在三块：
 - 验证码测试开关默认关闭仅用于测试环境，不能在生产误开为 false。
 - `LoginAttempt` 锁定状态保存在进程内存，重启清零（当前单机范围可接受）。
 - UI 用例依赖系统 Edge（Windows）或 Chromium（Linux/CI）；失败截图落在 `tests/ui/test-results/`。
-- 后续可补：课程容量字段与选课超卖测试、Excel 导入导出接口用例。性能压测（选课并发）已于 2026-12-22 补本地 HTTP 基线，见 [load-test-report.md](load-test-report.md)。
+- 后续可补：Excel 导入导出接口用例、候补队列/抢课限流。课程容量与防超卖已补（[capacity-and-oversell.md](capacity-and-oversell.md)，10 抢 3 接口并发用例）；性能压测已于 2026-12-22 补本地 HTTP 基线并做完一轮访问日志优化（[load-test-report.md](load-test-report.md)）。

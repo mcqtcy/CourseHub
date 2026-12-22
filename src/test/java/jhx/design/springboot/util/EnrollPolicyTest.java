@@ -102,7 +102,7 @@ class EnrollPolicyTest {
     }
 
     @Test
-    @DisplayName("门数上限：0 表示不限，达到上限拒绝，未达到放行")
+    @DisplayName("门数上限与课程容量：0/null 表示不限，达到或超过上限拒绝")
     void maxCoursesRule() {
         assertNull(EnrollPolicy.checkMaxCourses(0, 99));
         assertNull(EnrollPolicy.checkMaxCourses(-3, 99));
@@ -111,6 +111,13 @@ class EnrollPolicyTest {
         assertNotNull(denied);
         assertTrue(denied.contains("最多 5 门"), denied);
         assertNotNull(EnrollPolicy.checkMaxCourses(5, 6));
+
+        assertNull(EnrollPolicy.checkCapacity(null, 99));
+        assertNull(EnrollPolicy.checkCapacity(3, 2));
+        String full = EnrollPolicy.checkCapacity(3, 3);
+        assertNotNull(full);
+        assertTrue(full.contains("3/3"), full);
+        assertNotNull(EnrollPolicy.checkCapacity(3, 4));
     }
 
     @Test

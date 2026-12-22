@@ -49,9 +49,15 @@ public class ScoreServiceImpl implements ScoreService {
         if (sid == null || cid == null) return false;
         // 同一学生的选课事务串行化：锁学生行，防止并发提交两门时间冲突课程时都通过检查
         scoreMapper.lockStudentForUpdate(sid);
-        Course target = courseMapper.findById(cid);
+        // 同一门课的选课再串行化：先锁课程行，再读最新已选人数，防止并发抢最后一个名额超卖
+        Course target = courseMapper.lockByIdForUpdate(cid);
         if (target == null) return false;                                // 课程不存在
         if (scoreMapper.findBySidAndCid(sid, cid) != null) return false; // 已选，防重复
+        String capacityErr = EnrollPolicy.checkCapacity(
+                target.getCapacity(), scoreMapper.lockEnrolledStudentIds(cid).size());
+        if (capacityErr != null) {
+            throw new IllegalArgumentException(capacityErr);
+        }
         // 客户化业务规则（t_biz_config，改完即时生效）：时间窗、门数上限、冲突校验开关
         String windowErr = EnrollPolicy.checkWindow(bizConfigService.windowStart(),
                 bizConfigService.windowEnd(), LocalDateTime.now());

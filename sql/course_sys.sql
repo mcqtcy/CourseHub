@@ -38,6 +38,7 @@ CREATE TABLE t_course (
     day_of_week INT DEFAULT 1 COMMENT '星期1-7',
     start_section INT DEFAULT 1 COMMENT '开始节次',
     end_section INT DEFAULT 2 COMMENT '结束节次',
+    capacity INT NOT NULL DEFAULT 50 COMMENT '课程容量',
     FOREIGN KEY (tid) REFERENCES t_teacher(tid) ON DELETE SET NULL
 );
 CREATE TABLE t_sc (

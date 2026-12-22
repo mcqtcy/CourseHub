@@ -42,5 +42,5 @@ python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \
 
 - 压测端和服务端在同一台机器上会互相抢 CPU/磁盘，结果只作本机前后对比，不代表生产容量。
 - 连续跑太快可能遇到 `WinError 10048`（Windows 临时端口还在 TIME_WAIT），等 30 秒再跑。
-- 当前压测没有覆盖真实选课落库、容量/超卖；这些需要独立测试账号与清理机制。
-- 实测结果与瓶颈分析见 [docs/testing/load-test-report.md](../../docs/testing/load-test-report.md)。
+- 本脚本的 `enroll` 用不存在的课程，不写选课记录；真实容量与防超卖并发由 [tests/api/test_capacity_api.py](../api/test_capacity_api.py) 覆盖。
+- 2026-12-22 两轮结果与访问日志异步批量优化前后对比见 [docs/testing/load-test-report.md](../../docs/testing/load-test-report.md)（优化前 `result_20261222.json`，优化后 `result_20261222_after.json`）。

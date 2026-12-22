@@ -83,6 +83,8 @@ public class AccountDataMigration implements ApplicationRunner {
         ensureColumn("t_course", "day_of_week", "int default 1 comment '星期1-7'");
         ensureColumn("t_course", "start_section", "int default 1 comment '开始节次'");
         ensureColumn("t_course", "end_section", "int default 2 comment '结束节次'");
+        // 课程容量：新库默认 50；老库缺列时启动自动补，已选人数不存冗余列，选课时实时统计
+        ensureColumn("t_course", "capacity", "int not null default 50 comment '课程容量'");
         // 多实例 outbox 投递：认领者 + 租约（租约过期后其他实例可重新认领，防实例宕机后任务卡死）
         if (tableExists("t_integration_outbox")) {
             ensureColumn("t_integration_outbox", "claim_owner", "varchar(64) default null comment '当前认领实例'");

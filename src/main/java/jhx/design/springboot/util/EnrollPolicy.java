@@ -138,4 +138,13 @@ public final class EnrollPolicy {
         }
         return null;
     }
+
+    /** 课程容量：capacity 为 null 表示不限（兼容旧数据）；enrolled 为当前已选人数。 */
+    public static String checkCapacity(Integer capacity, int enrolled) {
+        if (capacity == null) return null;
+        if (enrolled >= capacity) {
+            return "课程容量已满（" + enrolled + "/" + capacity + "）";
+        }
+        return null;
+    }
 }
