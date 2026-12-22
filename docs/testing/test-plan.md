@@ -42,4 +42,4 @@ CourseHub（教务选课与成绩管理系统）核心风险集中在三块：
 - 验证码测试开关默认关闭仅用于测试环境，不能在生产误开为 false。
 - `LoginAttempt` 锁定状态保存在进程内存，重启清零（当前单机范围可接受）。
 - UI 用例依赖系统 Edge（Windows）或 Chromium（Linux/CI）；失败截图落在 `tests/ui/test-results/`。
-- 后续可补：课程容量字段与选课超卖测试、Excel 导入导出接口用例、性能压测（选课并发）。
+- 后续可补：课程容量字段与选课超卖测试、Excel 导入导出接口用例。性能压测（选课并发）已于 2026-12-22 补本地 HTTP 基线，见 [load-test-report.md](load-test-report.md)。

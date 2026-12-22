@@ -195,7 +195,8 @@ CourseHub
 - [tests/ui/](tests/ui/)：Playwright + pytest UI 自动化 9 条，覆盖登录校验、学生选课/时间冲突/退课、越权访问、教师成绩查询、改密校验、管理员操作日志；失败自动截图，详见 [tests/ui/README.md](tests/ui/README.md)
 - [tests/api/](tests/api/)：pytest + requests 接口自动化 **33 条**（原 13 条 + 新增 10 条 `test_enroll_approval_api.py`：申请→审批→落选课、重复申请 409、草稿→提交、驳回不落选课、2 线程并发审批只生效一次、越权审批 403、审批模式拦截直接选课、时间窗/门数上限即时生效、冲突校验开关、outbox 记录与页面权限；另 10 条 `test_security_api.py`：未登录拦截、登出会话失效、登录 SQL 注入、连续失败锁定 429、教师访问管理员接口 403、申请参数防篡改、存储型 XSS 转义、查询 SQL 注入无效、改密校验、响应不含敏感字段）；详见 [tests/api/README.md](tests/api/README.md)
 - [docs/enroll-approval-and-integration.md](docs/enroll-approval-and-integration.md)：客户化配置 / 审批流状态机 / outbox 签名与重试设计、权限矩阵、本机 mock OA 验证步骤与实测结果
-- [docs/testing/](docs/testing/)：测试计划、[测试设计（test-design.md）](docs/testing/test-design.md)、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告；测试设计按「需求条款 → 测试点 → 用例 → 结果 → 缺陷」串起选课、审批流、安全与权限三块
+- [docs/testing/](docs/testing/)：测试计划、[测试设计（test-design.md）](docs/testing/test-design.md)、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告；[本地 HTTP 压测报告](docs/testing/load-test-report.md)（2026-12-22，50/100/200 并发，定位到访问日志同步落库瓶颈）；测试设计按「需求条款 → 测试点 → 用例 → 结果 → 缺陷」串起选课、审批流、安全与权限三块
+- [tests/load/](tests/load/README.md)：纯标准库 HTTP 压测脚本，测课程列表、我的选课、选课事务路径；50/100/200 并发共 14,726 请求 0 失败，吞吐 170–210 QPS，瓶颈定位与复跑方式见 [load-test-report.md](docs/testing/load-test-report.md)
 - [docs/api/auth-and-enrollment.md](docs/api/auth-and-enrollment.md)：登录、权限、选课/退课、教师批量录入接口与错误码说明
 
 ### 接口与 UI 自动化测试
@@ -212,6 +213,18 @@ pytest tests/ui -v
 ```
 
 测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **112 条**（JUnit 70 + 接口 33 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
+
+### 本地 HTTP 压测（2026-12-22）
+
+```bash
+# 8081 测试实例启动后执行；纯标准库，无需额外依赖
+python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \
+  --levels 50,100,200 --duration 8 --json-out tests/load/result_20261222.json
+```
+
+- 压 3 条路径：课程分页列表、我的选课、选课写事务（用不存在的 `cid=99999` 在插库前返回，不污染数据）；每档并发 8s，200 个虚拟用户各自独立 `JSESSIONID`。
+- 结果：9 档共 14,726 请求、0 失败；单用户 P50 11–15ms；50→200 并发 QPS 都在 170–210，P95 涨到 1.9–2.1s。
+- 瓶颈定位：`AccessLogFilter` 每个请求结束后同步写访问日志，`Log4jDbAppender` 每次新建 JDBC 连接插 `t_access_log`，Log4j 1.2.17 的 `AppenderSkeleton.doAppend` 带同步锁，所有请求在此排队。本轮只定位未改代码；明细与边界见 [docs/testing/load-test-report.md](docs/testing/load-test-report.md)。
 
 ### 安全基线扫描（2026-12-19）
 
@@ -276,9 +289,9 @@ UI 用例发现并修复了选课时间冲突检测失效问题：`ScoreMapper.f
 - 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
-- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 70 条、接口 33 条（含并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条；未做课程容量/超卖与性能压测。
+- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 70 条、接口 33 条（含并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条；未做课程容量/超卖；性能只补了本地 HTTP 基线压测（2026-12-22，见上述报告），未做生产级压测。
 - 新模块的边界：客户化配置是 DB 行级 key-value，只有 5 项规则、没有配置版本/灰度；审批流是单级审批（学生提交 → 任课教师/管理员一次通过或驳回），没有多级会签/转审；outbox 投递已支持多实例安全领取：每个实例各自 `@Scheduled` 轮询，先在短事务里 `FOR UPDATE SKIP LOCKED` 选到期行并写认领者 `claim_owner` + 租约 `lease_until`，HTTP 投递在事务外，状态更新带 `claim_owner` fencing（租约被接管时更新 0 行、返回 LOST）；实例宕机租约到期后可由其他实例重新认领。边界：领取逻辑有 7 条 JUnit（含租约接管返回 LOST），**没有在真实多实例 + MySQL 集群上做过并发压测**，租约时长（默认 30s）和批次大小需按实际投递耗时调；签名密钥放在配置项里，未接 KMS；mock OA 只用于本机联调，不替代真实第三方系统联调。
-- 没做过压力测试。"万级数据分页是毫秒级"是本地试出来的感受，不是测出来的数。索引也只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补。
+- 性能方面：2026-12-22 补了本地 HTTP 压测，50/100/200 并发 0 失败，但吞吐封在 170–210 QPS，瓶颈是访问日志同步落库（每请求新建 JDBC 连接 + Log4j `AppenderSkeleton.doAppend` 同步锁）；已定位未修。索引仍只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补；“万级数据分页是毫秒级”仍只是本地单请求感受，不是压测结论。
 
 ## Redis 缓存小实验（选做，零新增依赖）
 
