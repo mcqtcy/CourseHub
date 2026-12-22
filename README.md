@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml/badge.svg)
 
-> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 68 business Java classes, 13 tables, 28 server-rendered pages, menu/role/data-level permissions, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 70 JUnit + 33 API + 9 Playwright UI tests in GitHub Actions CI.
+> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 72 business Java classes, 13 tables, 28 server-rendered pages, menu/role/data-level permissions, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 70 JUnit + 33 API + 9 Playwright UI tests in GitHub Actions CI.
 
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
-项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub。2026-12-17 做了一次账号体系改造：登录名改成学号 / 教工号，账号绑定师生档案，每个账号独立盐、支持本人自助改密，老库启动即自动升级。规模为 68 个业务 Java 类、约 3500 行有效代码（不含空行与注释），13 张表、28 个页面（experiment 目录另含 3 个实验/演示类），覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。2026-12-18 新增客户化业务规则配置、选课申请审批流和审批结果对外集成（outbox + 签名回调 + 退避重试）。
+项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub。2026-12-17 做了一次账号体系改造：登录名改成学号 / 教工号，账号绑定师生档案，每个账号独立盐、支持本人自助改密，老库启动即自动升级。规模为 72 个业务 Java 类、约 6500 行代码（去空行与注释约 5500 行），13 张表、28 个页面（experiment 目录含 3 个实验/演示类，不含启动类），覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。2026-12-18 新增客户化业务规则配置、选课申请审批流和审批结果对外集成（outbox + 签名回调 + 退避重试）。
 
 实现重点是权限。Shiro 的权限码是字符串（`perms["course:add"]`），需求是"用户能看到哪些菜单，就只能访问哪些地址"。实现用菜单表承担权限表职责，过滤器按 URL 前缀匹配，代价见下文。
 
