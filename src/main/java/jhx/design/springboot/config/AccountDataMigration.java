@@ -7,6 +7,7 @@ import jhx.design.springboot.service.StudentService;
 import jhx.design.springboot.service.TeacherService;
 import jhx.design.springboot.service.UserService;
 import jhx.design.springboot.util.MD5Util;
+import jhx.design.springboot.util.PasswordUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -78,6 +79,13 @@ public class AccountDataMigration implements ApplicationRunner {
         ensureColumn("t_user", "real_name", "varchar(20) default null comment '姓名'");
         ensureIndex("t_student", "uk_student_sno", "s_no");
         ensureIndex("t_teacher", "uk_teacher_tno", "t_no");
+        // 选课统计 / 课程列表 / 日志查询的常用过滤列补普通索引（老库启动自动补）
+        ensureNormalIndex("t_sc", "idx_sc_cid", "cid");
+        ensureNormalIndex("t_course", "idx_course_tid", "tid");
+        ensureNormalIndex("t_log", "idx_log_time", "create_time");
+        ensureNormalIndex("t_access_log", "idx_access_time", "create_time");
+        // BCrypt 密文固定 60 位，老库 password 字段只有 50 位，启动时自动拓宽
+        ensurePasswordColumnWidth();
         // 老库缺这两组列，mapper 会写它们：缺了新增教师/新增课程会直接报 Unknown column
         ensureColumn("t_teacher", "t_sex", "varchar(4) default null comment '性别'");
         ensureColumn("t_course", "day_of_week", "int default 1 comment '星期1-7'");
@@ -132,6 +140,13 @@ public class AccountDataMigration implements ApplicationRunner {
                 + "comment VARCHAR(200) DEFAULT NULL,"
                 + "create_time DATETIME DEFAULT CURRENT_TIMESTAMP,"
                 + "KEY idx_log_apply (apply_id))");
+        // 登录失败计数持久化：重启 / 多实例共享同一份失败次数与锁定截止时间
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_login_attempt ("
+                + "username VARCHAR(64) PRIMARY KEY,"
+                + "fail_count INT NOT NULL DEFAULT 0,"
+                + "lock_until DATETIME DEFAULT NULL,"
+                + "last_fail_at DATETIME DEFAULT NULL,"
+                + "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)");
         jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_integration_outbox ("
                 + "id INT PRIMARY KEY AUTO_INCREMENT,"
                 + "event_id VARCHAR(64) NOT NULL UNIQUE, event_type VARCHAR(40) NOT NULL,"
@@ -192,6 +207,21 @@ public class AccountDataMigration implements ApplicationRunner {
         log.info("[账号升级] {} 新增字段 {}", table, column);
     }
 
+    private void ensurePasswordColumnWidth() {
+        Integer length = jdbcTemplate.queryForObject(
+                "select character_maximum_length from information_schema.columns where table_schema = database() "
+                        + "and table_name = 't_user' and column_name = 'password'", Integer.class);
+        if (length != null && length >= 100) {
+            return;
+        }
+        try {
+            jdbcTemplate.execute("alter table t_user modify column password varchar(100) not null");
+            log.info("[账号升级] t_user.password 拓宽为 varchar(100)，用于存放 BCrypt 密文");
+        } catch (Exception e) {
+            log.warn("[账号升级] t_user.password 拓宽失败：{}", e.getMessage());
+        }
+    }
+
     private void ensureIndex(String table, String indexName, String column) {
         String sql = "select count(*) from information_schema.statistics "
                 + "where table_schema = database() and table_name = ? and index_name = ?";
@@ -204,6 +234,21 @@ public class AccountDataMigration implements ApplicationRunner {
             log.info("[账号升级] {} 新增唯一索引 {}", table, indexName);
         } catch (Exception e) {
             log.warn("[账号升级] {} 创建唯一索引 {} 失败：{}", table, indexName, e.getMessage());
+        }
+    }
+
+    private void ensureNormalIndex(String table, String indexName, String column) {
+        String sql = "select count(*) from information_schema.statistics "
+                + "where table_schema = database() and table_name = ? and index_name = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, table, indexName);
+        if (count != null && count > 0) {
+            return;
+        }
+        try {
+            jdbcTemplate.execute("create index " + indexName + " on " + table + " (" + column + ")");
+            log.info("[账号升级] {} 新增索引 {}", table, indexName);
+        } catch (Exception e) {
+            log.warn("[账号升级] {} 创建索引 {} 失败：{}", table, indexName, e.getMessage());
         }
     }
 
@@ -246,7 +291,7 @@ public class AccountDataMigration implements ApplicationRunner {
     /** 已有账号：登录账号同步为学号/教工号，并换成独立盐（初始密码保持 123456） */
     private void syncExistingAccounts() {
         List<Map<String, Object>> users = jdbcTemplate.queryForList(
-                "select id, username, role, ref_id, salt from t_user where ref_id is not null and role in (0, 2)");
+                "select id, username, role, ref_id, salt, password from t_user where ref_id is not null and role in (0, 2)");
         if (users.isEmpty()) {
             return;
         }
@@ -284,8 +329,10 @@ public class AccountDataMigration implements ApplicationRunner {
                 continue;
             }
             String oldSalt = str(row.get("salt"));
-            boolean sharedSalt = oldSalt.isEmpty()
-                    || countWhere("select count(*) from t_user where salt = ?", oldSalt) > 1;
+            String oldHash = str(row.get("password"));
+            // BCrypt 自带随机盐（salt 列为空），绝不能按“共享盐”逻辑把密码重置回 123456
+            boolean sharedSalt = !PasswordUtil.isBcrypt(oldHash) && (oldSalt.isEmpty()
+                    || countWhere("select count(*) from t_user where salt = ?", oldSalt) > 1);
             if (sharedSalt) {
                 // 历史遗留的共享盐：换成独立盐，初始密码仍是 123456，密文从此互不相同
                 String salt = MD5Util.generateSalt();

@@ -7,6 +7,8 @@ import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Student;
 import jhx.design.springboot.entity.User;
 import jhx.design.springboot.service.ScoreService;
+import jhx.design.springboot.util.ButtonPermissionCatalog;
+import org.apache.shiro.authz.annotation.RequiresPermissions;
 import jhx.design.springboot.service.CourseService;
 import jhx.design.springboot.service.StudentService;
 import jhx.design.springboot.util.ExcelUtil;
@@ -144,6 +146,7 @@ public class ScoreController {
     }
 
     @PostMapping("/add")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_ADD)
     public String add(Score sc) {
         scoreService.add(sc);
         return "redirect:/sc/list";
@@ -161,18 +164,21 @@ public class ScoreController {
     }
 
     @PostMapping("/update")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_EDIT)
     public String update(Score sc) {
         scoreService.update(sc);
         return "redirect:/sc/list";
     }
 
     @GetMapping("/delete")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_DELETE)
     public String delete(Integer sid, Integer cid) {
         scoreService.delete(sid, cid);
         return "redirect:/sc/list";
     }
 
     @GetMapping("/export")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_EXPORT)
     public void export(HttpSession session, HttpServletResponse response) throws Exception {
         User user = (User) session.getAttribute("user");
         List<Integer> allowedCids = null;
@@ -198,6 +204,7 @@ public class ScoreController {
 
     /** 教师端批量录入成绩：每行格式 "学号,分数"，校验教师归属与分数范围 */
     @PostMapping("/batchInput")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_ADD)
     @ResponseBody
     public Map<String, Object> batchInput(@RequestParam Integer cid,
                                           @RequestParam String lines,
@@ -256,6 +263,7 @@ public class ScoreController {
     }
 
     @PostMapping("/import")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_IMPORT)
     public String importExcel(@RequestParam("file") MultipartFile file) throws Exception {
         List<Score> list = new ArrayList<>();
         for (String[] r : ExcelUtil.readRows(file.getInputStream())) {
@@ -273,6 +281,7 @@ public class ScoreController {
     }
 
     @PostMapping("/batchDelete")
+    @RequiresPermissions(ButtonPermissionCatalog.SCORE_DELETE)
     @ResponseBody
     public Map<String, Object> batchDelete(@RequestParam("sids") String sidsStr,
                               @RequestParam("cids") String cidsStr) {

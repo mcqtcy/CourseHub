@@ -21,7 +21,7 @@
 
 ## 验证
 
-- 单测：`EnrollPolicyTest` 增加容量边界断言（`null` 不限、`3/2` 放行、`3/3` 拒绝并提示 `3/3`、`3/4` 拒绝），JUnit 70 条全过。
+- 单测：`EnrollPolicyTest` 增加容量边界断言（`null` 不限、`3/2` 放行、`3/3` 拒绝并提示 `3/3`、`3/4` 拒绝），JUnit 76 条全过。
 - 接口并发用例 `test_capacity_blocks_oversell_concurrent_enroll`：
   - 教师 `T2024012` 把 cid=9 机器学习导论的容量临时设为 3；
   - 10 个种子学生（20240002–20240011）用各自会话在 `threading.Barrier` 后同时 `POST /sc/enroll?cid=9`；

@@ -45,7 +45,7 @@
 - [ ] 新功能至少配三类证据：JUnit 纯逻辑单测、接口自动化用例（`tests/api/`）、涉及交互的配 UI 用例（`tests/ui/`）
 - [ ] 能离线跑的测试优先离线；依赖 8081 实例的测试每个用例自清理数据（`clean_config`、`cleanup_student_data`）
 - [ ] 修缺陷必须写回归用例并更新 `docs/testing/defect-record.md`（缺陷编号、发现方式、根因、修复、回归结果）
-- [ ] 提交前跑：`mvn test`（70 条）、`pytest tests/api`（33 条）、`pytest tests/ui`（9 条）；CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 复跑接口与 UI
+- [ ] 提交前跑：`mvn test`（76 条）、`pytest tests/api`（34 条）、`pytest tests/ui`（9 条）；CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 复跑接口与 UI
 
 ## 8. 提交约定
 

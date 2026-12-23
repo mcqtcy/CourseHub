@@ -7,11 +7,12 @@
 | 类 | 位置 | 负责什么 |
 |---|---|---|
 | `ShiroConfig` | `config/` | 注册 `UserRealm` 和 `menu` 过滤器，定义 URL 过滤链 |
-| `UserRealm` | `config/` | 查 `t_user`，校验加盐 MD5 密码 |
+| `UserRealm` | `config/` | 查 `t_user`，校验 BCrypt 密码；老库加盐 MD5 账号登录成功后懒升级为 BCrypt |
 | `MenuAuthorizationFilter` | `config/` | 菜单级权限校验，按 `t_menu.url` 前缀匹配 |
 | `LogAspect` | `aop/` | 切 Controller，写操作日志 |
 | `AccessLogFilter` | `filter/` | 请求级日志，写访问日志 |
-| `MD5Util` | `util/` | `MD5(明文 + salt)` |
+| `PasswordUtil` | `util/` | BCrypt 哈希与校验（强度 10，盐内嵌 60 位密文），兼容旧库 MD5 |
+| `MD5Util` | `util/` | `MD5(明文 + salt)`，仅用于兼容老库（保留，不再作为新密码算法） |
 | `AccountController` | `controller/` | 本人修改密码（`/account/changePassword`） |
 | `AccountDataMigration` | `config/` | 启动时升级账号体系：加学号/教工号、清理无主账号、批量开通账号 |
 
@@ -41,14 +42,15 @@ sequenceDiagram
         S->>R: doGetAuthenticationInfo(token)
         R->>M: selectByUsername
         M->>DB: SELECT ... FROM t_user
-        DB-->>M: 用户行（含 salt / password）
+        DB-->>M: 用户行（含 password）
         M-->>R: User
-        R->>R: MD5(明文 + salt) 与库中密码比对
+        R->>R: BCrypt 匹配（强度 10）；老库 MD5 账号按 MD5(明文 + salt) 兜底比对
         alt 密码不符
             R-->>S: 抛 AuthenticationException
             S-->>C: 登录失败
             C-->>B: 错误提示
         else 密码正确
+            R->>M: 老库 MD5 账号：写入 BCrypt 密文并清掉旧 salt（懒升级）
             R-->>S: 返回认证信息
             S-->>C: 登录成功
             C->>C: 按 uid 查 t_user_menu → t_menu 建菜单树，存入 Session
@@ -61,7 +63,7 @@ sequenceDiagram
 
 - 验证码在密码之前校验，这样密码不会被脚本一遍遍试；
 - 登录账号就是学号（学生）/ 教工号（教师），`t_user.username` 存的就是这个编号，`t_user.ref_id` 再把账号绑到学生 `sid` 或教师 `tid`；
-- 密码不是明文，也不是裸 MD5，是 `MD5(明文 + 每用户独立 salt)`，盐跟着用户行一起存。所以两个人用同一个密码，库里的密文也不一样；
+- 密码不是明文，也不是裸 MD5，是 BCrypt（强度 10）：每次生成自带独立随机盐，盐内嵌在 60 位密文里，库里不再单独存 `salt` 列。所以两个人用同一个密码，库里的密文也不一样；老库的加盐 MD5 账号仍能登录，登录成功后由 `UserRealm` 懒升级为 BCrypt 并清掉旧 `salt`，旧密文当场作废；
 - 菜单树在登录时算一次放进 Session，后续请求直接读，不再查库。加菜单或改授权之后要重新登录才生效，这是这个做法的副作用。
 
 ## 二、权限校验
@@ -95,7 +97,7 @@ sequenceDiagram
 - `ShiroConfig` 里的过滤链是 `/**` → `authc,menu`；`/login`、`/register`、`/captcha` 和静态资源走 `anon`；
 - `authc` 管有没有登录，`menu` 管能不能访问这个地址；
 - 用前缀匹配不用精确匹配，是为了让 `/course/update?id=3`、`/course/delete?id=3` 这种带参数的地址，被 `/course/list` 那条菜单一起管住，不用每个动作建一条菜单；
-- 代价：权限只能到页面 / 接口级，按钮级做不到。这点在 [database.md](database.md) 里也写了。
+- 代价：菜单层只能到页面 / 接口级；按钮级另用 `ButtonPermissionCatalog` 的权限码补上（模板按钮显隐 + `@RequiresPermissions` 后端拦截）。这点在 [database.md](database.md) 里也写了。
 
 ## 三、日志为什么走两条通道
 
@@ -149,7 +151,7 @@ sequenceDiagram
 flowchart LR
     A["新增学生/教师<br/>（学号/教工号）"] --> B["写 t_student / t_teacher"]
     B --> C["AccountService 开账号<br/>username=学号/教工号<br/>role=0/2，ref_id=sid/tid"]
-    C --> D["初始密码 123456<br/>每个账号独立随机盐"]
+    C --> D["初始密码 123456<br/>BCrypt 强度 10，独立随机盐内嵌密文"]
     D --> E["按角色分配默认菜单"]
     E --> F["登录：学号/教工号 + 密码"]
 ```
@@ -175,20 +177,20 @@ sequenceDiagram
     B->>C: POST /account/changePassword（原密码/新密码/确认）
     C->>C: 校验非空、长度≥6、两次一致、新旧不同
     C->>S: verifyPassword(uid, 原密码)
-    S->>M: select id,password,salt from t_user where id=?
+    S->>M: select id,password from t_user where id=?
     S-->>C: true/false
     alt 原密码错误
         C-->>B: 提示"原密码错误"
     else 校验通过
         C->>S: changePassword(uid, 原密码, 新密码)
-        S->>M: update password=MD5(新密码+新盐), salt=新盐
+        S->>M: update password=BCrypt(新密码)（强度 10，盐内嵌密文）
         S-->>C: true
         C->>C: 退出登录 + 失效 Session
         C-->>B: 跳 /login?pwdChanged=1
     end
 ```
 
-- 改密会换新盐，旧密文立刻作废，所以下次只能用新密码登录；
+- 改密会写入新的 BCrypt 密文（自带独立随机盐），旧密文立刻作废，所以下次只能用新密码登录；
 - 改完强制重新登录，等于当场验证了新密码确实生效；
 - 管理员也可以在「用户管理」里重置任意账号的密码为初始密码 `123456`；
 - 登录失败 5 次锁 10 分钟的策略按账号（学号/教工号）计数，改密码不影响计数。

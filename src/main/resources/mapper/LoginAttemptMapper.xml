@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.LoginAttemptMapper">
+
+    <select id="findAttempt" resultType="java.util.Map">
+        select fail_count as failCount,
+               case when lock_until is null then null
+                    else unix_timestamp(lock_until) * 1000 end as lockUntilMs
+        from t_login_attempt
+        where username = #{username}
+    </select>
+
+    <!--
+      一条 SQL 完成「读旧值 + 累加 + 判断是否上锁」：
+      MySQL 单表 UPDATE 的赋值按从左到右执行，先更新 fail_count，再根据新值决定 lock_until。
+      - 已锁定但锁还没过期：fail_count 继续累加，lock_until 保持原截止时间不顺延
+      - 锁定已过期：fail_count 从 1 重新计，lock_until 清空
+      - 新记录：直接 1 次失败
+    -->
+    <insert id="recordFailure">
+        <![CDATA[
+        insert into t_login_attempt(username, fail_count, lock_until, last_fail_at)
+        values(#{username}, 1, null, now())
+        on duplicate key update
+            fail_count = if(lock_until is not null and lock_until <= now(), 1, fail_count + 1),
+            lock_until = if(lock_until is not null and lock_until > now(), lock_until,
+                        if(fail_count >= #{maxFails}, date_add(now(), interval #{lockSeconds} second), null)),
+            last_fail_at = now()
+        ]]>
+    </insert>
+
+    <delete id="clearFailures">
+        delete from t_login_attempt where username = #{username}
+    </delete>
+</mapper>

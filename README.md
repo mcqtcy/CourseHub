@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml/badge.svg)
 
-> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 72 business Java classes, 13 tables, 28 server-rendered pages, menu/role/data-level permissions, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, course capacity with row-lock anti-oversell, async batched access logging, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 70 JUnit + 34 API + 9 Playwright UI tests in GitHub Actions CI.
+> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 74 business Java classes, 14 tables, 28 server-rendered pages, menu/role/button/data-level permissions, BCrypt password hashing with lazy migration from MD5, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, course capacity with row-lock anti-oversell, async batched access logging, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 76 JUnit + 34 API + 9 Playwright UI tests in GitHub Actions CI.
 
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
-项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub。2026-12-17 做了一次账号体系改造：登录名改成学号 / 教工号，账号绑定师生档案，每个账号独立盐、支持本人自助改密，老库启动即自动升级。规模为 72 个业务 Java 类、约 6500 行代码（去空行与注释约 5500 行），13 张表、28 个页面（experiment 目录含 3 个实验/演示类，不含启动类），覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。2026-12-18 新增客户化业务规则配置、选课申请审批流和审批结果对外集成（outbox + 签名回调 + 退避重试）。
+项目源自《Java Web 应用开发》课程设计，原目录名 `kcsj`，整理为仓库时改为 CourseHub。2026-12-17 做了一次账号体系改造：登录名改成学号 / 教工号，账号绑定师生档案，每个账号独立盐、支持本人自助改密，老库启动即自动升级。规模为 74 个业务 Java 类、约 7000 行代码（去空行与注释约 5953 行），14 张表、28 个页面（experiment 目录含 3 个实验/演示类，不含启动类），覆盖课程、教师、学生、成绩、选课五块增删改查，另有菜单级权限、操作日志、Excel 导入导出和两张 ECharts 统计图。2026-12-18 新增客户化业务规则配置、选课申请审批流和审批结果对外集成（outbox + 签名回调 + 退避重试）。2026-12-23 补充账号安全与查询优化：BCrypt 密码（老 MD5 登录时懒升级）、登录失败 5 次锁定 10 分钟并持久化到 `t_login_attempt`、按钮级权限码、`t_sc(cid)` 等索引、`course_list` 教师 SQL 分页与人数一次查询。
 
 实现重点是权限。Shiro 的权限码是字符串（`perms["course:add"]`），需求是"用户能看到哪些菜单，就只能访问哪些地址"。实现用菜单表承担权限表职责，过滤器按 URL 前缀匹配，代价见下文。
 
@@ -14,15 +14,15 @@
 
 | 模块 | 内容 |
 |---|---|
-| 账号与登录 | 学号/教工号即登录账号；新增师生自动开通账号（也可在用户管理页直接"新增用户"），初始密码 123456；本人可自助改密；图形验证码、Shiro 认证、加盐 MD5 存密码 |
-| 权限 | 自定义 `MenuAuthorizationFilter`，按 `t_menu.url` 做前缀匹配，菜单和权限共用一张表 |
+| 账号与登录 | 学号/教工号即登录账号；新增师生自动开通账号（也可在用户管理页直接"新增用户"），初始密码 123456；本人可自助改密；图形验证码、Shiro 认证、BCrypt 存密码（老 MD5 账号登录成功后自动升级）；连续失败 5 次锁定 10 分钟，失败记录落 `t_login_attempt` 表 |
+| 权限 | 三层：`MenuAuthorizationFilter` 按 `t_menu.url` 前缀匹配控制页面；角色控制写路径；按钮级权限码（`course:delete`、`score:edit` 等）既控制模板按钮显隐，也用 `@RequiresPermissions` 在后端拦截接口 |
 | 课程 / 教师 / 学生 | 分页列表、增删改查、Excel 导出 |
 | 成绩 | 录入、修改、按学生或课程查、分页；学生个人成绩单算加权均分、GPA 和年级排名 |
 | 选课 | 管理员/教师后台维护；学生自助选课退课，sid 从会话解析不信任前端，重复选课和已出成绩退课都被拦截；课程列表按 cid 展示「已选人数 / 容量」；课程容量默认 50，选课锁学生行 + 课程行后在锁内读最新人数，防并发抢最后一个名额超卖（2026-12-22） |
 | 数据权限 | `t_user.ref_id` 关联业务身份（学生 sid / 教师 tid）；教师只看自己所教课程、成绩和选了这些课的学生 |
 | 课程推荐 | 用户协同过滤：评分矩阵 + 余弦相似度找相似学生，加权预测未选课程取 Top5，`@ResponseBody` 返回 JSON |
 | 统计图 | 各课程选课人数、成绩分数段分布（ECharts） |
-| 课程列表人数列 | 后端统计接口按课程 cid 聚合 t_sc，前端异步填充「已选人数 / 容量」，接口失败显示「—」不影响表格 |
+| 课程列表人数列 | 分页 SQL 内用子查询按 `t_sc(cid)` 一次带出每门课已选人数，模板直接渲染「已选人数 / 容量」；教师列表也改为 SQL 分页，不再查全表后内存过滤 |
 | 日志 | 操作日志走 AOP 切面；访问日志走 Filter，`Log4jDbAppender` 异步有界队列 + 单连接批量落库（每批 100 条 / 200ms），不再在请求线程里同步插库（2026-12-22 压测优化） |
 | 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
 | 客户化配置 | `t_biz_config` 存 5 项选课业务规则（冲突校验开关、选课时间窗起止、每生选课门数上限、审批模式），管理员在 `/enroll/admin/config` 修改后下一次请求立即生效，无需改代码或重启；默认值与升级前一致 |
@@ -34,7 +34,7 @@
 
 ## 技术栈
 
-JDK 17、Spring Boot 3.2.0、Spring MVC、Thymeleaf 3.1、MyBatis 3.0.3 + PageHelper 1.4.7、MySQL 8 + Druid 1.2.20、Shiro 2.0.2、Spring AOP、Lombok、Apache POI、Log4j，前端 jQuery 3.6 + ECharts + zTree，构建用 Maven。
+JDK 17、Spring Boot 3.2.0、Spring MVC、Thymeleaf 3.1、MyBatis 3.0.3 + PageHelper 1.4.7、MySQL 8 + Druid 1.2.20、Shiro 2.0.2、spring-security-crypto 6.2.0（BCrypt）、Spring AOP、Lombok、Apache POI、Log4j，前端 jQuery 3.6 + ECharts + zTree，构建用 Maven。
 
 ## 一个请求会经过什么
 
@@ -49,7 +49,7 @@ flowchart LR
     B -.->|AccessLogFilter| H[("访问日志<br/>t_access_log")]
 ```
 
-权限这套是这样搭的：`t_user` 存账号和加盐 MD5 密码；`t_menu` 既是菜单树（`pid` 自关联），`url` 又直接当权限标识；`t_user_menu` 记谁被授权了哪些菜单。请求进 Controller 之前，`MenuAuthorizationFilter` 拿当前用户的菜单 URL 集合和请求路径做前缀匹配，不匹配返回 403。
+权限这套是这样搭的：`t_user` 存账号和 BCrypt 密码（老账号的加盐 MD5 在登录成功后自动升级）；`t_menu` 既是菜单树（`pid` 自关联），`url` 又直接当权限标识；`t_user_menu` 记谁被授权了哪些菜单。请求进 Controller 之前，`MenuAuthorizationFilter` 拿当前用户的菜单 URL 集合和请求路径做前缀匹配，不匹配返回 403。
 
 角色分三档，由 `t_user.role` 决定：
 
@@ -61,7 +61,7 @@ flowchart LR
 
 权限分三层：①菜单授权解决"能看哪些页面"，读请求按 `t_menu.url` 前缀匹配；②角色解决"能改哪些数据"，`MenuAuthorizationFilter` 按角色放行写请求（学生只读、教师限教学路径、用户管理与日志仅管理员），学生仅 `/sc/enroll`、`/sc/drop` 两个自助接口放行；③数据权限解决"能看到谁的数据"，`t_user.ref_id` 把账号绑定到学生 sid 或教师 tid，教师查询按所教课程过滤课程、成绩和学生，学生只能查本人成绩单。选课/退课的 sid 一律从会话解析，不接收前端传参，防越权替他人选课。
 
-`User` 实体的 `isAdmin/isTeacher/isStudent` 驱动后端过滤与页面按钮显隐。绑定师生的账号角色锁定，只有管理员账号可在线切换角色，避免把学生账号改成教师后自助接口取错业务身份。GPA 按 90/80/70/60 分段折算 4.0/3.0/2.0/1.0 并按学分加权，年级排名按加权均分排序。
+`User` 实体的 `isAdmin/isTeacher/isStudent` 驱动后端数据权限；页面按钮显隐改由 `ButtonPermissionCatalog` 权限码经全局 `perms` 注入模板，管理端写接口再加 `@RequiresPermissions` 双重校验。绑定师生的账号角色锁定，只有管理员账号可在线切换角色，避免把学生账号改成教师后自助接口取错业务身份。GPA 按 90/80/70/60 分段折算 4.0/3.0/2.0/1.0 并按学分加权，年级排名按加权均分排序。
 
 ## 数据库
 
@@ -69,7 +69,7 @@ flowchart LR
 
 | 表 | 说明 |
 |---|---|
-| `t_user` | 账号（学号/教工号）、加盐 MD5 密码、角色（0 学生 / 1 管理员 / 2 教师）、`ref_id` 关联学生 sid / 教师 tid |
+| `t_user` | 账号（学号/教工号）、BCrypt 密码（老库兼容 MD5 懒升级）、角色（0 学生 / 1 管理员 / 2 教师）、`ref_id` 关联学生 sid / 教师 tid |
 | `t_menu` | 菜单树，`pid` 自关联，`url` 兼作权限标识 |
 | `t_user_menu` | 用户和菜单的授权关系 |
 | `t_teacher` / `t_student` | 教师、学生档案，含教工号 `t_no` / 学号 `s_no`（即登录账号） |
@@ -77,6 +77,7 @@ flowchart LR
 | `t_sc` | 选课与成绩，联合主键 `(sid, cid)` |
 | `t_log` | 操作日志，AOP 写入 |
 | `t_access_log` | 访问日志，Filter 写入 |
+| `t_login_attempt` | 登录失败计数与锁定（`username` 主键、`fail_count`、`lock_until`），重启与多实例共享 |
 | `t_biz_config` | 业务规则配置 key-value（冲突校验开关、时间窗、门数上限、审批模式） |
 | `t_enroll_apply` | 选课申请单；生成列 `active_key` 仅对 DRAFT/PENDING 生成 `sid-cid`，唯一索引防重复待审单 |
 | `t_approval_log` | 审批日志：动作、前后状态、操作人、意见 |
@@ -96,15 +97,15 @@ flowchart LR
 
 内嵌 Tomcat 监听 8080，访问 <http://localhost:8080>。默认账号 `admin` / `123456`。
 
-密码是 `MD5(明文 + salt)`，盐存在 `t_user.salt` 里，每个用户不一样，所以同一个密码在库里密文也不同。
+密码用 BCrypt（强度 10，盐内嵌在 60 位密文里），同一个密码每次生成的密文也不同。老库的加盐 MD5 账号仍能登录，登录成功后 `UserRealm` 会自动把密码改写成 BCrypt。
 
 ### 账号规则
 
 - **登录账号 = 学号（学生）/ 教工号（教师）**，管理员账号固定为 `admin`；
-- 新增学生 / 教师时自动开通对应账号，初始密码统一 `123456`，但每个账号独立生成盐，库里的密文互不相同；
+- 新增学生 / 教师时自动开通对应账号，初始密码统一 `123456`，BCrypt 每次生成独立随机盐，库里的密文互不相同；
 - 账号与业务身份绑定：`t_user.ref_id` 指向学生 `sid` 或教师 `tid`，所以"我的选课""我的成绩单"能自动落到本人数据；
 - 改学号 / 教工号时，登录账号同步更新；删除学生 / 教师时，对应账号一并删除，不会留下无主账号；
-- 用户登录后可在右上角「修改密码」自助改密，校验原密码并换新盐，改完强制重新登录，下次只能用新密码；
+- 用户登录后可在右上角「修改密码」自助改密，校验原密码后写入新的 BCrypt 密文，改完强制重新登录，下次只能用新密码；
 - 系统不再开放自助注册，账号统一由管理员在「用户管理」开通或重置：页面上有「新增用户」表单，选学生/教师/管理员三种类型，学生和教师会同步建好档案并开号，管理员则是独立账号；
 - 升级已有库：应用启动时自动完成表结构升级、清理无主账号、批量开通账号（`AccountDataMigration`），也可手工执行 `sql/migrate_user_account.sql`；
 - 迁移还会顺手对齐老库的表结构：补 `t_teacher.t_sex`、`t_course` 的上课时间三列（老库缺这几列时"新增教师"会直接报 Unknown column，选课时间冲突检测也不生效），并按初始脚本回填 15 门课的上课时间。
@@ -127,7 +128,7 @@ CourseHub
 ├── tools/signal_pipeline/                # 车载信号分层与调度：ODS/DWD/DWS/ADS 四层 + 依赖/重试/幂等/告警 + 离线自测 9 条
 ├── tools/traffic_replay/                 # 流量录制回放与比对：纯标准库录基线+重放+JSON 字段级差异报告 + 离线自测 9 条
 ├── tests/ui/                             # Playwright UI 自动化 9 条
-├── tests/api/                            # pytest + requests 接口自动化 33 条（含 10 条安全与权限用例）
+├── tests/api/                            # pytest + requests 接口自动化 34 条（含 10 条安全与权限用例）
 └── src/main/
     ├── java/jhx/design/springboot/
     │   ├── DesignApplication.java
@@ -136,9 +137,9 @@ CourseHub
     │   ├── controller/                   # 用户、课程、教师、学生、成绩、选课、推荐、图表、日志、选课审批、集成对账
     │   ├── entity/  mapper/  service/
     │   ├── filter/                       # AccessLogFilter
-    │   ├── util/                         # ExcelUtil、MD5Util、RedisCache、EnrollPolicy、EnrollApplyStateMachine、IntegrationSigner、OutboxPolicy
+    │   ├── util/                         # ExcelUtil、PasswordUtil、ButtonPermissionCatalog、MD5Util（兼容旧库）、RedisCache、EnrollPolicy、EnrollApplyStateMachine、IntegrationSigner、OutboxPolicy
     │   └── experiment/                   # RedisCacheDemo、RedisGuardDemo、concurrency/ConcurrencyDemo
-    ├── test/java/                        # 70 条 JUnit 5 测试
+    ├── test/java/                        # 76 条 JUnit 5 测试
     └── resources/
         ├── application.yml
         ├── mapper/                       # MyBatis XML
@@ -179,9 +180,10 @@ CourseHub
 
 ## 文档与测试
 
-- [docs/database.md](docs/database.md)：9 张表的 ER 图、字段、四处设计上的取舍（联合主键、菜单即权限、日志不设外键、删除策略）
+- [docs/database.md](docs/database.md)：14 张表的 ER 图、字段、五处设计上的取舍（联合主键、菜单即权限、按钮级权限码、日志不设外键、删除策略）
 - [docs/auth-flow.md](docs/auth-flow.md)：登录、权限校验、日志采集三张时序图，加 Excel 导入导出的流程，每个分支都能对上代码
-- [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 70 条 JUnit 分项
+- [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 76 条 JUnit 分项
+- [docs/security-hardening-2026-12-23.md](docs/security-hardening-2026-12-23.md)：BCrypt 懒迁移、登录失败持久化、按钮级权限、索引与课程列表查询优化的实测记录
 - [docs/code-review-checklist.md](docs/code-review-checklist.md)：代码审查自检表（权限两层、注入、转义、事务并发幂等、SQL 与性能、错误码、测试回归、提交约定），每条带仓库真实例子
 - [tools/ai_testgen/](tools/ai_testgen/README.md)：AI 测试用例生成与校验工具（契约 + 用例/缺陷检索 + GLM 生成 + 规则校验）；2026-12-18 实测 30 条生成、24 条通过校验（80.0%），含 10 条离线自测与边界说明
 - [tools/security_scan/](tools/security_scan/README.md)：安全基线扫描器（纯标准库，8 类 17 项：安全响应头/Cookie 属性/未登录拦截/师生越权/注入探针/登录限流/信息泄露/存储型 XSS）；2026-12-19 首扫发现 4 项未通过并完成修复，复扫 17/17 通过，含 13 条离线自测与修复前后报告
@@ -190,7 +192,7 @@ CourseHub
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
-- [src/test/java/](src/test/java/)：JUnit 5 测试 **70 条**（含新增 7 条 outbox 多实例领取/租约测试）（原 32 条 + 新增 31 条）：原有 MD5 工具类（9）、菜单权限过滤（5）、账号开通与改密（10）、选课人数统计转换（3）、选课时间冲突（5）；新增 `EnrollPolicyTest`（8，配置默认值/窗口边界/门数上限/校验）、`EnrollApplyStateMachineTest`（5，状态流转/动作/审批权限）、`IntegrationSignerTest`（6，SHA-256 与 HMAC 公开向量/篡改检测/时间戳）、`OutboxPolicyTest`（7，幂等键/payload 转义/回执解析/退避/DEAD 判定）、`MenuAuthorizationFilterEnrollAccessTest`（5，新增路径权限）
+- [src/test/java/](src/test/java/)：JUnit 5 测试 **76 条**（14 个测试类：原有 10 个类 63 条，其中 4 条 MD5 断言已改为 BCrypt 校验；新增 `PasswordUtilTest` 3 条、`ButtonPermissionCatalogTest` 3 条、`OutboxClaimServiceTest` 3 条、`OutboxDispatcherTest` 4 条）：原有 MD5 工具类（9）、菜单权限过滤（5）、账号开通与改密（10）、选课人数统计转换（3）、选课时间冲突（5）；新增 `EnrollPolicyTest`（8，配置默认值/窗口边界/门数上限/校验）、`EnrollApplyStateMachineTest`（5，状态流转/动作/审批权限）、`IntegrationSignerTest`（6，SHA-256 与 HMAC 公开向量/篡改检测/时间戳）、`OutboxPolicyTest`（7，幂等键/payload 转义/回执解析/退避/DEAD 判定）、`MenuAuthorizationFilterEnrollAccessTest`（5，新增路径权限）、`PasswordUtilTest`（3，BCrypt 哈希与校验）、`ButtonPermissionCatalogTest`（3，按钮级权限码）、`OutboxClaimServiceTest`（3，多实例租约领取）、`OutboxDispatcherTest`（4，外部投递与 fencing）
 - [sql/migrate_user_account.sql](sql/migrate_user_account.sql)：手工版账号升级脚本；应用启动时由 `AccountDataMigration` 自动执行同一套幂等升级（同时补齐 3 张新表、默认配置、新菜单），一般无需手跑
 - [tests/ui/](tests/ui/)：Playwright + pytest UI 自动化 9 条，覆盖登录校验、学生选课/时间冲突/退课、越权访问、教师成绩查询、改密校验、管理员操作日志；失败自动截图，详见 [tests/ui/README.md](tests/ui/README.md)
 - [tests/api/](tests/api/)：pytest + requests 接口自动化 **34 条**（原 13 条 + 新增 10 条 `test_enroll_approval_api.py` + 10 条 `test_security_api.py` + 1 条 `test_capacity_api.py` 10 个学生并发抢 3 个名额防超卖）；详见 [tests/api/README.md](tests/api/README.md)
@@ -212,7 +214,7 @@ pytest tests/api -v
 pytest tests/ui -v
 ```
 
-测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **113 条**（JUnit 70 + 接口 34 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
+测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **119 条**（JUnit 76 + 接口 34 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
 
 ### 本地 HTTP 压测（2026-12-22）
 
@@ -239,7 +241,7 @@ python -m pytest tools/security_scan/tests -q      # 离线自测 13 条
 ```
 
 - 首扫（修复前）：通过 12 / 未通过 4（HDR-01/02/03 三个安全响应头缺失，CKI-02 会话 Cookie 缺 SameSite）。修复：新增 `filter/SecurityHeadersFilter`（nosniff + SAMEORIGIN + strict-origin-when-cross-origin），`application.yml` 会话 Cookie 加 `http-only: true` 与 `same-site: lax`。
-- 复扫（含写探针）：17/17 通过，退出码 0；回归 `pytest tests/api` 33/33 通过。报告见 `tools/security_scan/reports/`，细节与边界见 [tools/security_scan/README.md](tools/security_scan/README.md)。
+- 复扫（含写探针）：17/17 通过，退出码 0；回归 `pytest tests/api` 34/34 通过。报告见 `tools/security_scan/reports/`，细节与边界见 [tools/security_scan/README.md](tools/security_scan/README.md)。
 
 ### 选课审批 / 客户化配置 / 集成 outbox 本地验证
 
@@ -256,8 +258,8 @@ CAPTCHA_ENABLED=false mvn spring-boot:run -Dspring-boot.run.arguments=\
 - 申请与审批：学生 `20240001` 在 `/enroll/my` 选课并提交申请 → 任课教师 `T2024012`（机器学习导论）在 `/enroll/pending` 通过 → 学生已选由 4 门变 5 门，`t_approval_log` 记 SUBMIT/APPROVE，`t_integration_outbox` 新增 `ENROLL_APPROVED:{applyId}`。
 - 业务规则：管理员 `/enroll/admin/config` 修改后立即生效（时间窗、门数上限、冲突校验开关、审批模式）；非法配置返回 400。
 - 集成投递（2026-12-18 本机实测）：正常回调 SENT 并拿到回执号；`/oa/_fault?status=500&count=2` 注入 2 次 500 后重试成功（`retryCount=2`、`lastHttpStatus=200`、有回执）；注入 10 次 500 时 3 次（`max-retries=3`）后转 DEAD（`lastError=HTTP 500 …`），`/integration/retry` 重置后再次投递成功；mock OA 对过期时间戳与错误签名均返回 401。
-- 实测：`mvnw.cmd test`（等价 `mvn test`）70/70 通过；`pytest tests/api` 33/33 通过（7.94s，含 10 条安全与权限用例）；`pytest tests/ui` 9/9 通过（42.91s）。默认配置下原有 13 条接口与 9 条 UI 用例全部保持通过。
-- 本机没有 `mvn` 时：直接运行 `mvnw.cmd test`，它会依次查找 `MAVEN_CMD`、PATH、`MAVEN_HOME`、`IDEA_HOME` 和 IntelliJ 自带 Maven；也可手动 `set MAVEN_CMD=D:\idea\...\plugins\maven\lib\maven3\bin\mvn.cmd`。
+- 实测（2026-12-23）：`mvn test` 76/76 通过；`pytest tests/api` 34/34 通过（9.49s，针对 8081 关闭验证码的测试实例）；`pytest tests/ui` **9/9 通过**（43.23s，Windows 默认复用系统 Edge，playwright 依赖装在独立依赖目录（可用 venv），无需下载 Chromium）。页面与按钮显隐另外用 HTTP 请求核对了管理员/教师/学生三种角色。
+- 本机没有 `mvn` 时：直接运行 `mvnw.cmd test`，它会依次查找 `MAVEN_CMD`、PATH、`MAVEN_HOME`、`IDEA_HOME` 和 IntelliJ 自带 Maven；也可手动 `set MAVEN_CMD=<IDEA 自带 Maven 的 mvn.cmd 路径>`。
 
 选课并发一致性：`ScoreServiceImpl.enroll/drop` 在 `@Transactional` 内先 `lockStudentForUpdate` 锁定学生行，同一学生选课/退课串行执行；`enroll` 捕获 `DuplicateKeyException`，并发重复提交返回统一业务错误 JSON。接口自动化包含 5 线程重复选课（仅 1 次成功）与 2 线程并发选冲突课程（仅 1 门成功、另 1 个返回 409）两条用例。
 
@@ -286,13 +288,13 @@ UI 用例发现并修复了选课时间冲突检测失效问题：`ScoreMapper.f
 ## 几个说明，包括没做好的地方
 
 - 单体形态：课设规模，单机部署即可，拆微服务会增加运维成本。
-- 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；粒度到不了按钮级，这是明确的短板。
+- 权限为什么自己写过滤器：想让"菜单即权限"，就用 `t_menu.url` 当权限标识，省一次权限表维护；按钮级粒度由 `ButtonPermissionCatalog` 权限码补上，和 Shiro 的 `@RequiresPermissions`、模板 `perms` 共用一套码。
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
-- 密码用 MD5 + salt 是课程设计时期的做法，按现在的标准应该换 BCrypt 或 Argon2。知道该换，没换，因为要动存量数据和登录逻辑。
+- 密码已从 MD5 + salt 升级为 BCrypt（强度 10），老账号登录成功后自动懒升级，不停机、不刷全库；`t_user.password` 由 `varchar(50)` 自动拓宽到 `varchar(100)`。
 - 课程容量与防超卖：2026-12-22 补上 `t_course.capacity`（默认 50），选课锁学生行再锁课程行，在锁内用 `SELECT sid FROM t_sc WHERE cid=? FOR UPDATE` 读最新人数后判断，`EnrollPolicy.checkCapacity` 拒绝满员；新增/编辑/导入导出/课程列表/我的选课页都带容量显示；10 个学生并发抢 3 个名额的接口用例断言恰好 3 成功、7 个 409、第 4 人仍被拒。没有候补队列和抢课限流，详见 [docs/testing/capacity-and-oversell.md](docs/testing/capacity-and-oversell.md)。
-- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数在内存 Map，重启清空、多实例不共享；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 70 条、接口 34 条（含容量并发抢课、并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条。
+- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数已落 `t_login_attempt` 表，重启/多实例共享，连续 5 次锁定 10 分钟；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 76 条、接口 34 条（含容量并发抢课、并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条。
 - 新模块的边界：客户化配置是 DB 行级 key-value，只有 5 项规则、没有配置版本/灰度；审批流是单级审批（学生提交 → 任课教师/管理员一次通过或驳回），没有多级会签/转审；outbox 投递已支持多实例安全领取：每个实例各自 `@Scheduled` 轮询，先在短事务里 `FOR UPDATE SKIP LOCKED` 选到期行并写认领者 `claim_owner` + 租约 `lease_until`，HTTP 投递在事务外，状态更新带 `claim_owner` fencing（租约被接管时更新 0 行、返回 LOST）；实例宕机租约到期后可由其他实例重新认领。边界：领取逻辑有 7 条 JUnit（含租约接管返回 LOST），**没有在真实多实例 + MySQL 集群上做过并发压测**，租约时长（默认 30s）和批次大小需按实际投递耗时调；签名密钥放在配置项里，未接 KMS；mock OA 只用于本机联调，不替代真实第三方系统联调。
-- 性能方面：2026-12-22 两轮本地 HTTP 压测，50/100/200 并发 0 失败；把访问日志改成异步批量后，200 并发 QPS 从 175–202 提到 564–1009，P95 从 1.9–2.1s 降到 0.38–0.77s；新瓶颈在 `course_list` 整页渲染（约 560 QPS），本轮没继续优化模板。索引仍只建了主键和 `t_user.username`，数据量真上去，`t_sc(cid)` 和 `t_log(create_time)` 得补；“万级数据分页是毫秒级”仍只是本地单请求感受，不是生产容量结论。
+- 性能方面：2026-12-22 两轮本地 HTTP 压测，50/100/200 并发 0 失败；把访问日志改成异步批量后，200 并发 QPS 从 175–202 提到 564–1009，P95 从 1.9–2.1s 降到 0.38–0.77s；`course_list` 之前的瓶颈是整页渲染 + 前端逐个统计人数，2026-12-23 已改为 SQL 内一次带出已选人数、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引（未重新跑压测，优化后数字待复测）；“万级数据分页是毫秒级”仍只是本地单请求感受，不是生产容量结论。
 
 ## Redis 缓存小实验（选做，零新增依赖）
 

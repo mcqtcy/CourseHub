@@ -2,7 +2,8 @@ package jhx.design.springboot.config;
 
 import jhx.design.springboot.entity.User;
 import jhx.design.springboot.mapper.UserMapper;
-import jhx.design.springboot.util.MD5Util;
+import jhx.design.springboot.util.ButtonPermissionCatalog;
+import jhx.design.springboot.util.PasswordUtil;
 import org.apache.shiro.authc.*;
 import org.apache.shiro.authc.credential.AllowAllCredentialsMatcher;
 import org.apache.shiro.authz.AuthorizationInfo;
@@ -10,6 +11,8 @@ import org.apache.shiro.authz.SimpleAuthorizationInfo;
 import org.apache.shiro.realm.AuthorizingRealm;
 import org.apache.shiro.subject.PrincipalCollection;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Set;
 
 public class UserRealm extends AuthorizingRealm {
     @Autowired
@@ -32,6 +35,11 @@ public class UserRealm extends AuthorizingRealm {
             } else {
                 info.addRole("student");
             }
+            // 按钮级权限码：接口上用 @RequiresPermissions 校验，页面用同一套集合控制按钮显隐
+            Set<String> perms = ButtonPermissionCatalog.permissionsForRole(user.getRole());
+            for (String perm : perms) {
+                info.addStringPermission(perm);
+            }
         }
         return info;
     }
@@ -44,9 +52,16 @@ public class UserRealm extends AuthorizingRealm {
         if (user == null) {
             throw new UnknownAccountException("账号不存在");
         }
-        String inputMd5 = MD5Util.md5WithSalt(String.valueOf(upToken.getPassword()), user.getSalt());
-        if (!inputMd5.equals(user.getPassword())) {
+        String rawPassword = String.valueOf(upToken.getPassword());
+        if (!PasswordUtil.matches(rawPassword, user.getPassword(), user.getSalt())) {
             throw new IncorrectCredentialsException("密码错误");
+        }
+        // 老 MD5 账号：校验通过后立刻升级为 BCrypt（懒迁移，不需要停机刷全库）
+        if (PasswordUtil.needsUpgrade(user.getPassword())) {
+            String upgraded = PasswordUtil.hash(rawPassword);
+            userMapper.updatePassword(user.getId(), upgraded, "");
+            user.setPassword(upgraded);
+            user.setSalt("");
         }
         return new SimpleAuthenticationInfo(user, user.getPassword(), getName());
     }

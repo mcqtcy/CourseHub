@@ -28,11 +28,11 @@
     </form>
 
     <div class="toolbar">
-        <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/sc/toAdd}" class="btn btn-add">新增成绩记录</a>
-        <button th:if="${session.user.admin or session.user.teacher}" type="button" class="btn btn-edit" onclick="toggleBatchPanel()">批量录入成绩</button>
-        <button th:if="${session.user.admin or session.user.teacher}" type="button" class="btn btn-batch-del" onclick="batchDelete()">批量删除</button>
-        <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/sc/export}" class="btn btn-export">导出Excel</a>
-        <form th:if="${session.user.admin or session.user.teacher}" th:action="@{/sc/import}" method="post"
+        <a th:if="${perms.contains('score:add') or perms.contains('*')}" th:href="@{/sc/toAdd}" class="btn btn-add">新增成绩记录</a>
+        <button th:if="${perms.contains('score:add') or perms.contains('*')}" type="button" class="btn btn-edit" onclick="toggleBatchPanel()">批量录入成绩</button>
+        <button th:if="${perms.contains('score:delete') or perms.contains('*')}" type="button" class="btn btn-batch-del" onclick="batchDelete()">批量删除</button>
+        <a th:if="${perms.contains('score:export') or perms.contains('*')}" th:href="@{/sc/export}" class="btn btn-export">导出Excel</a>
+        <form th:if="${perms.contains('score:import') or perms.contains('*')}" th:action="@{/sc/import}" method="post"
               enctype="multipart/form-data" class="import-box">
             <input type="file" name="file" accept=".xlsx,.xls" required>
             <button type="submit">导入Excel</button>
@@ -49,16 +49,16 @@
     </div>
     <table>
         <tr>
-            <th th:if="${session.user.admin or session.user.teacher}"><input type="checkbox" id="checkAll" onclick="toggleAll()"></th>
+            <th th:if="${perms.contains('score:delete') or perms.contains('*')}"><input type="checkbox" id="checkAll" onclick="toggleAll()"></th>
             <th>学号</th>
             <th>学生姓名</th>
             <th>课程编号</th>
             <th>课程名称</th>
             <th>成绩</th>
-            <th th:if="${session.user.admin or session.user.teacher}">操作</th>
+            <th th:if="${perms.contains('score:edit') or perms.contains('score:delete') or perms.contains('*')}">操作</th>
         </tr>
         <tr th:each="sc : ${page.list}">
-            <td th:if="${session.user.admin or session.user.teacher}"><input type="checkbox" name="scBox" th:value="${sc.sid}" th:data-cid="${sc.cid}"></td>
+            <td th:if="${perms.contains('score:delete') or perms.contains('*')}"><input type="checkbox" name="scBox" th:value="${sc.sid}" th:data-cid="${sc.cid}"></td>
             <td th:text="${sc.sid}"></td>
             <td th:text="${sc.sName}"></td>
             <td th:text="${sc.cid}"></td>
@@ -69,9 +69,9 @@
                       th:style="${sc.score >= 90} ? 'display:inline-block;padding:2px 9px;border-radius:10px;background:#e8f7e6;color:#2c8a1e;font-weight:600;' : (${sc.score >= 60} ? 'display:inline-block;padding:2px 9px;border-radius:10px;background:#ecf5ff;color:#2b6cb0;font-weight:600;' : 'display:inline-block;padding:2px 9px;border-radius:10px;background:#fdecec;color:#d93025;font-weight:600;')"></span>
                 <span th:if="${sc.score == null}" style="color:#999;">未出分</span>
             </td>
-            <td th:if="${session.user.admin or session.user.teacher}">
-                <a th:href="@{/sc/toUpdate(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-edit">修改</a>
-                <a th:href="@{/sc/delete(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
+            <td th:if="${perms.contains('score:edit') or perms.contains('score:delete') or perms.contains('*')}">
+                <a th:if="${perms.contains('score:edit') or perms.contains('*')}" th:href="@{/sc/toUpdate(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-edit">修改</a>
+                <a th:if="${perms.contains('score:delete') or perms.contains('*')}" th:href="@{/sc/delete(sid=${sc.sid},cid=${sc.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
             </td>
         </tr>
     </table>

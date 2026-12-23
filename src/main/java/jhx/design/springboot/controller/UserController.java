@@ -9,6 +9,7 @@ import jhx.design.springboot.entity.Menu;
 import jhx.design.springboot.entity.Student;
 import jhx.design.springboot.entity.Teacher;
 import jhx.design.springboot.entity.User;
+import jhx.design.springboot.service.LoginAttemptService;
 import jhx.design.springboot.service.StudentService;
 import jhx.design.springboot.service.TeacherService;
 import jhx.design.springboot.service.UserService;
@@ -24,22 +25,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Controller
 public class UserController {
 
-    private static final int MAX_LOGIN_FAILS = 5;
-    private static final long LOCK_DURATION_MS = 10 * 60 * 1000L;
-    private static final ConcurrentHashMap<String, LoginAttempt> LOGIN_ATTEMPTS = new ConcurrentHashMap<>();
-
-    private static class LoginAttempt {
-        int failCount;
-        long lockUntil;
-    }
-
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private LoginAttemptService loginAttemptService;
 
     @Autowired
     private StudentService studentService;
@@ -83,11 +77,9 @@ public class UserController {
         CaptchaController.clear(session);
 
         String uname = username.trim();
-        LoginAttempt attempt = LOGIN_ATTEMPTS.get(uname);
-        long now = System.currentTimeMillis();
-        if (attempt != null && attempt.lockUntil > now) {
-            long remainSec = (attempt.lockUntil - now + 999) / 1000;
-            return result(429, "登录失败次数过多，账号已锁定，请" + remainSec + "秒后再试");
+        long lockedSeconds = loginAttemptService.lockedRemainingSeconds(uname);
+        if (lockedSeconds > 0) {
+            return result(429, "登录失败次数过多，账号已锁定，请" + lockedSeconds + "秒后再试");
         }
 
         Subject subject = SecurityUtils.getSubject();
@@ -95,16 +87,13 @@ public class UserController {
         try {
             subject.login(token);
         } catch (AuthenticationException e) {
-            LoginAttempt a = LOGIN_ATTEMPTS.computeIfAbsent(uname, k -> new LoginAttempt());
-            a.failCount++;
-            if (a.failCount >= MAX_LOGIN_FAILS) {
-                a.lockUntil = now + LOCK_DURATION_MS;
-                a.failCount = 0;
-                return result(429, "连续失败" + MAX_LOGIN_FAILS + "次，账号已锁定10分钟");
+            LoginAttemptService.FailureResult failure = loginAttemptService.recordFailure(uname);
+            if (failure.isLocked()) {
+                return result(429, "连续失败" + LoginAttemptService.MAX_FAILS + "次，账号已锁定10分钟");
             }
-            return result(500, "学号/教工号或密码错误（剩余" + (MAX_LOGIN_FAILS - a.failCount) + "次机会）");
+            return result(500, "学号/教工号或密码错误（剩余" + failure.getRemainingAttempts() + "次机会）");
         }
-        LOGIN_ATTEMPTS.remove(uname);
+        loginAttemptService.clear(uname);
         User user = (User) subject.getPrincipal();
         session.setAttribute("user", user);
         if (user.isAdmin()) {

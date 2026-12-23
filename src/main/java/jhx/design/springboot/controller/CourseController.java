@@ -8,6 +8,8 @@ import jhx.design.springboot.entity.User;
 import jhx.design.springboot.service.CourseService;
 import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.service.TeacherService;
+import jhx.design.springboot.util.ButtonPermissionCatalog;
+import org.apache.shiro.authz.annotation.RequiresPermissions;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,22 +64,9 @@ public class CourseController {
                        HttpSession session, Model model) {
         User user = (User) session.getAttribute("user");
         PageInfo<Course> page;
-        // 教师数据隔离：课程列表只保留自己所教课程（先过滤后分页，保证页数正确）
+        // 教师数据隔离：SQL 层按 tid 过滤后分页，已选人数随当前页一次查询返回，页面不再发第二轮统计请求
         if (user != null && user.isTeacher() && user.getRefId() != null) {
-            List<Course> mine = new ArrayList<>();
-            for (Course c : courseService.findAll()) {
-                if (!user.getRefId().equals(c.getTid())) continue;
-                if (cname != null && !cname.isEmpty() && (c.getCname() == null || !c.getCname().contains(cname))) continue;
-                if (tname != null && !tname.isEmpty() && (c.getTname() == null || !c.getTname().contains(tname))) continue;
-                mine.add(c);
-            }
-            int from = (pageNum - 1) * pageSize;
-            int to = Math.min(from + pageSize, mine.size());
-            page = new PageInfo<>(from <= to ? mine.subList(from, to) : new ArrayList<>());
-            page.setTotal(mine.size());
-            page.setPageNum(pageNum);
-            page.setPageSize(pageSize);
-            page.setPages((mine.size() + pageSize - 1) / pageSize);
+            page = courseService.findPageByTeacher(user.getRefId(), pageNum, pageSize, cname, tname);
         } else {
             page = courseService.findPage(pageNum, pageSize, cname, tname);
         }
@@ -95,6 +84,7 @@ public class CourseController {
     }
 
     @PostMapping("/add")
+    @RequiresPermissions(ButtonPermissionCatalog.COURSE_ADD)
     public String add(Course course) {
         courseService.add(course);
         return "redirect:/course/list";
@@ -110,18 +100,21 @@ public class CourseController {
     }
 
     @PostMapping("/update")
+    @RequiresPermissions(ButtonPermissionCatalog.COURSE_EDIT)
     public String update(Course course) {
         courseService.update(course);
         return "redirect:/course/list";
     }
 
     @GetMapping("/delete")
+    @RequiresPermissions(ButtonPermissionCatalog.COURSE_DELETE)
     public String delete(Integer cid) {
         courseService.delete(cid);
         return "redirect:/course/list";
     }
 
     @GetMapping("/export")
+    @RequiresPermissions(ButtonPermissionCatalog.COURSE_EXPORT)
     public void export(HttpServletResponse response) throws Exception {
         List<String[]> rows = new ArrayList<>();
         for (Course c : courseService.findAll()) {
@@ -139,6 +132,7 @@ public class CourseController {
     }
 
     @PostMapping("/import")
+    @RequiresPermissions(ButtonPermissionCatalog.COURSE_IMPORT)
     public String importExcel(@RequestParam("file") MultipartFile file) throws Exception {
         List<Course> list = new ArrayList<>();
         for (String[] r : ExcelUtil.readRows(file.getInputStream())) {

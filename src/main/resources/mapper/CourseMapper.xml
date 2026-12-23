@@ -12,6 +12,7 @@
         <result column="start_section" property="startSection"/>
         <result column="end_section" property="endSection"/>
         <result column="capacity" property="capacity"/>
+        <result column="enrolled" property="enrolled"/>
     </resultMap>
 
     <select id="findAll" resultMap="CourseMap">
@@ -28,11 +29,31 @@
     <select id="lockByIdForUpdate" resultMap="CourseMap" parameterType="int">
         select * from t_course where cid = #{cid} for update
     </select>
-    <select id="findPageList" resultMap="CourseMap">
-        select c.*, t.t_name as tname
+    <!-- 课程列表一次查询带出当前页每门课的已选人数：只对当前页最多 pageSize 行做索引计数（idx_sc_cid），
+         页面不用等前端再发一次全量统计请求。 -->
+    <sql id="courseListColumns">
+        select c.cid, c.cname, c.credit, c.tid, c.day_of_week, c.start_section, c.end_section,
+               c.capacity, t.t_name as tname,
+               (select count(*) from t_sc sc where sc.cid = c.cid) as enrolled
         from t_course c
         left join t_teacher t on c.tid = t.tid
+    </sql>
+    <select id="findPageList" resultMap="CourseMap">
+        <include refid="courseListColumns"/>
         <where>
+            <if test="cname != null and cname != ''">
+                and c.cname like concat('%', #{cname}, '%')
+            </if>
+            <if test="tname != null and tname != ''">
+                and t.t_name like concat('%', #{tname}, '%')
+            </if>
+        </where>
+        order by c.cid
+    </select>
+    <select id="findPageByTeacher" resultMap="CourseMap">
+        <include refid="courseListColumns"/>
+        <where>
+            and c.tid = #{tid}
             <if test="cname != null and cname != ''">
                 and c.cname like concat('%', #{cname}, '%')
             </if>

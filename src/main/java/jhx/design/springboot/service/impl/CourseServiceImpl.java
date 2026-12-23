@@ -24,6 +24,12 @@ public class CourseServiceImpl implements CourseService {
         return new PageInfo<>(list);
     }
     @Override
+    public PageInfo<Course> findPageByTeacher(Integer tid, int pageNum, int pageSize, String cname, String tname) {
+        PageHelper.startPage(pageNum, pageSize);
+        List<Course> list = courseMapper.findPageByTeacher(tid, cname, tname);
+        return new PageInfo<>(list);
+    }
+    @Override
     public Course findById(Integer cid) { return courseMapper.findById(cid); }
     @Override
     @Transactional(rollbackFor = Exception.class)

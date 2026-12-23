@@ -9,7 +9,7 @@ USE course_sys;
 CREATE TABLE t_user (
     id INT PRIMARY KEY AUTO_INCREMENT,
     username VARCHAR(30) NOT NULL UNIQUE COMMENT '登录账号：学生=学号，教师=教工号',
-    password VARCHAR(50) NOT NULL,
+    password VARCHAR(100) NOT NULL,
     salt VARCHAR(32) DEFAULT NULL COMMENT '密码盐，每个账号独立',
     role INT DEFAULT 0 COMMENT '0=学生(只读), 1=管理员(全部), 2=教师(教学数据增删改)',
     ref_id INT DEFAULT NULL COMMENT '关联业务身份: 学生=sid, 教师=tid',
@@ -39,6 +39,7 @@ CREATE TABLE t_course (
     start_section INT DEFAULT 1 COMMENT '开始节次',
     end_section INT DEFAULT 2 COMMENT '结束节次',
     capacity INT NOT NULL DEFAULT 50 COMMENT '课程容量',
+    KEY idx_course_tid (tid),
     FOREIGN KEY (tid) REFERENCES t_teacher(tid) ON DELETE SET NULL
 );
 CREATE TABLE t_sc (
@@ -46,6 +47,7 @@ CREATE TABLE t_sc (
     cid INT,
     score DECIMAL(5,2),
     PRIMARY KEY (sid, cid),
+    KEY idx_sc_cid (cid),
     FOREIGN KEY (sid) REFERENCES t_student(sid) ON DELETE CASCADE,
     FOREIGN KEY (cid) REFERENCES t_course(cid) ON DELETE CASCADE
 );
@@ -55,7 +57,8 @@ CREATE TABLE t_log (
     operation VARCHAR(100) COMMENT '操作描述',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     method VARCHAR(200),
-    params TEXT
+    params TEXT,
+    KEY idx_log_time (create_time)
 );
 CREATE TABLE t_access_log (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -63,7 +66,8 @@ CREATE TABLE t_access_log (
     request_uri VARCHAR(255) COMMENT '请求路径',
     request_method VARCHAR(10) COMMENT 'GET/POST',
     ip VARCHAR(50) COMMENT '客户端IP',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '访问时间'
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '访问时间',
+    KEY idx_access_time (create_time)
 );
 CREATE TABLE t_menu (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -116,6 +120,14 @@ CREATE TABLE t_approval_log (
     comment VARCHAR(200) DEFAULT NULL,
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY idx_log_apply (apply_id)
+);
+-- 登录失败计数持久化：重启 / 多实例共享；连续失败 5 次锁定 10 分钟
+CREATE TABLE t_login_attempt (
+    username VARCHAR(64) PRIMARY KEY,
+    fail_count INT NOT NULL DEFAULT 0,
+    lock_until DATETIME DEFAULT NULL,
+    last_fail_at DATETIME DEFAULT NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 -- 集成 outbox：审批结果与申请单同事务入队，event_id 为幂等键；定时签名 POST 外部 OA
 CREATE TABLE t_integration_outbox (

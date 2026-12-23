@@ -71,7 +71,7 @@ python -m pytest tools/security_scan/tests -q
 | `src/main/java/jhx/design/springboot/filter/SecurityHeadersFilter.java` | 新增过滤器（`@Order(HIGHEST_PRECEDENCE)`），所有响应加 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: strict-origin-when-cross-origin`；不设 CSP，避免误伤页面内联脚本 |
 | `src/main/resources/application.yml` | `server.servlet.session.cookie` 增加 `http-only: true` 与 `same-site: lax`，会话 Cookie 变为 `JSESSIONID=…; Path=/; HttpOnly; SameSite=Lax` |
 
-复扫（修复后，`reports/2026-12-19_report`，含 `--write-probes`）：**通过 17 / 未通过 0 / 跳过 0 / 异常 0**，退出码 0。同时回归：`pytest tests/api` 33/33 通过（`COURSEHUB_BASE_URL=http://127.0.0.1:8081`）。
+复扫（修复后，`reports/2026-12-19_report`，含 `--write-probes`）：**通过 17 / 未通过 0 / 跳过 0 / 异常 0**，退出码 0。同时回归：`pytest tests/api` 34/34 通过（`COURSEHUB_BASE_URL=http://127.0.0.1:8081`）。
 
 ## 边界
 

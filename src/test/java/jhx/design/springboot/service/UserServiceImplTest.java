@@ -7,6 +7,7 @@ import jhx.design.springboot.mapper.MenuMapper;
 import jhx.design.springboot.mapper.UserMapper;
 import jhx.design.springboot.service.impl.UserServiceImpl;
 import jhx.design.springboot.util.MD5Util;
+import jhx.design.springboot.util.PasswordUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -42,7 +43,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    @DisplayName("为学生开号：账号=学号，初始密码 123456，且每个账号盐不同、密文互不相同")
+    @DisplayName("为学生开号：账号=学号，初始密码 123456，使用 BCrypt 且每次密文不同")
     void createAccountForStudent() {
         setUp();
         when(userMapper.findByUsername("20240001")).thenReturn(null);
@@ -64,14 +65,14 @@ class UserServiceImplTest {
         assertEquals(User.ROLE_STUDENT, saved.getRole());
         assertEquals(1, saved.getRefId());
         assertEquals("冯明", saved.getRealName());
-        assertNotNull(saved.getSalt());
+        assertEquals("", saved.getSalt());
         assertNotEquals("123456", saved.getPassword());
-        // 初始密码确实是 123456
-        assertEquals(MD5Util.md5WithSalt("123456", saved.getSalt()), saved.getPassword());
+        assertTrue(PasswordUtil.isBcrypt(saved.getPassword()));
+        assertTrue(PasswordUtil.matches("123456", saved.getPassword(), saved.getSalt()));
     }
 
     @Test
-    @DisplayName("同一批学生开号，盐与密文各不相同")
+    @DisplayName("同一批学生开号，BCrypt 密文各不相同")
     void accountsHaveIndependentSalt() {
         setUp();
         when(userMapper.findByUsername(any())).thenReturn(null);
@@ -90,7 +91,8 @@ class UserServiceImplTest {
         verify(userMapper, times(2)).insert(captor.capture());
         User first = captor.getAllValues().get(0);
         User second = captor.getAllValues().get(1);
-        assertNotEquals(first.getSalt(), second.getSalt());
+        assertTrue(PasswordUtil.isBcrypt(first.getPassword()));
+        assertTrue(PasswordUtil.isBcrypt(second.getPassword()));
         assertNotEquals(first.getPassword(), second.getPassword());
     }
 
@@ -104,7 +106,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    @DisplayName("自助改密：原密码正确才写入，且换新盐，旧密码立即失效")
+    @DisplayName("自助改密：旧 MD5 密码可校验，写入新的 BCrypt 密文，旧密码立即失效")
     void changePasswordRotatesSalt() {
         setUp();
         String oldSalt = "oldsalt123456789";
@@ -120,8 +122,10 @@ class UserServiceImplTest {
         ArgumentCaptor<String> pwd = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> salt = ArgumentCaptor.forClass(String.class);
         verify(userMapper).updatePassword(eq(7), pwd.capture(), salt.capture());
-        assertNotEquals(oldSalt, salt.getValue());
-        assertEquals(MD5Util.md5WithSalt("Abcd1234", salt.getValue()), pwd.getValue());
+        assertEquals("", salt.getValue());
+        assertTrue(PasswordUtil.isBcrypt(pwd.getValue()));
+        assertTrue(PasswordUtil.matches("Abcd1234", pwd.getValue(), salt.getValue()));
+        assertFalse(PasswordUtil.matches("123456", pwd.getValue(), salt.getValue()));
     }
 
     @Test
@@ -171,7 +175,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    @DisplayName("管理员重置密码：恢复成初始密码 123456 并换新盐")
+    @DisplayName("管理员重置密码：恢复成初始密码 123456 的 BCrypt 密文")
     void resetPassword() {
         setUp();
         when(userMapper.updatePassword(any(), any(), any())).thenReturn(1);
@@ -181,7 +185,9 @@ class UserServiceImplTest {
         ArgumentCaptor<String> pwd = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> salt = ArgumentCaptor.forClass(String.class);
         verify(userMapper).updatePassword(eq(5), pwd.capture(), salt.capture());
-        assertEquals(MD5Util.md5WithSalt("123456", salt.getValue()), pwd.getValue());
+        assertEquals("", salt.getValue());
+        assertTrue(PasswordUtil.isBcrypt(pwd.getValue()));
+        assertTrue(PasswordUtil.matches("123456", pwd.getValue(), salt.getValue()));
     }
 
     @Test

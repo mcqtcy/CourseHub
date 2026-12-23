@@ -27,9 +27,9 @@
         <a th:href="@{/course/list}">重置</a>
     </form>
 
-    <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/course/toAdd}" class="btn btn-add">新增课程</a>
-    <a th:if="${session.user.admin or session.user.teacher}" th:href="@{/course/export}" class="btn btn-export">导出Excel</a>
-    <form th:if="${session.user.admin or session.user.teacher}" th:action="@{/course/import}" method="post"
+    <a th:if="${perms.contains('course:add') or perms.contains('*')}" th:href="@{/course/toAdd}" class="btn btn-add">新增课程</a>
+    <a th:if="${perms.contains('course:export') or perms.contains('*')}" th:href="@{/course/export}" class="btn btn-export">导出Excel</a>
+    <form th:if="${perms.contains('course:import') or perms.contains('*')}" th:action="@{/course/import}" method="post"
           enctype="multipart/form-data" class="import-box">
         <input type="file" name="file" accept=".xlsx,.xls" required>
         <button type="submit">导入Excel</button>
@@ -43,7 +43,7 @@
             <th>上课时间</th>
             <th>授课教师</th>
             <th>已选人数 / 容量</th>
-            <th th:if="${session.user.admin or session.user.teacher}">操作</th>
+            <th th:if="${perms.contains('course:edit') or perms.contains('course:delete') or perms.contains('*')}">操作</th>
         </tr>
         <tr th:each="c : ${page.list}">
             <td th:text="${c.cid}"></td>
@@ -56,10 +56,14 @@
                 <span th:if="${c.dayOfWeek == null}" style="color:#999;">待排</span>
             </td>
             <td th:text="${c.tname}"></td>
-            <td th:attr="data-enroll-cid=${c.cid},data-enroll-cap=${c.capacity}" style="color:#999;">加载中…</td>
-            <td th:if="${session.user.admin or session.user.teacher}">
-                <a th:href="@{/course/toUpdate(cid=${c.cid})}" class="btn btn-edit">修改</a>
-                <a th:href="@{/course/delete(cid=${c.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
+            <td>
+                <span th:with="n=${c.enrolled != null ? c.enrolled : 0}, cap=${c.capacity}"
+                      th:style="${cap != null and n >= cap} ? 'display:inline-block;padding:2px 8px;border-radius:10px;background:#fdeeee;color:#b33a3a;font-size:12px;' : 'display:inline-block;padding:2px 8px;border-radius:10px;background:#eef7ef;color:#2f7a3d;font-size:12px;'"
+                      th:text="|${n} / ${cap != null ? cap : '不限'} 人|">0 / 50 人</span>
+            </td>
+            <td th:if="${perms.contains('course:edit') or perms.contains('course:delete') or perms.contains('*')}">
+                <a th:if="${perms.contains('course:edit') or perms.contains('*')}" th:href="@{/course/toUpdate(cid=${c.cid})}" class="btn btn-edit">修改</a>
+                <a th:if="${perms.contains('course:delete') or perms.contains('*')}" th:href="@{/course/delete(cid=${c.cid})}" class="btn btn-del" onclick="return confirm('确认删除？')">删除</a>
             </td>
         </tr>
     </table>
@@ -78,26 +82,6 @@
         <a th:href="@{/course/list(pageNum=${page.pages}, cname=${cname}, tname=${tname})}" th:if="${page.hasNextPage}">末页</a>
     </div>
 </div>
-<script>
-// 选课人数走后端统计接口，页面只负责展示；接口失败就显示「—」，不影响表格其余内容。
-(function () {
-    var cells = document.querySelectorAll('td[data-enroll-cid]');
-    if (!cells.length) return;
-    fetch('/course/api/enrollmentStats', {credentials: 'same-origin'})
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (stats) {
-            cells.forEach(function (td) {
-                var n = stats[td.getAttribute('data-enroll-cid')] || 0;
-                var cap = td.getAttribute('data-enroll-cap');
-                var full = cap && n >= Number(cap);
-                var color = full ? 'background:#fdeeee;color:#b33a3a;' : 'background:#eef7ef;color:#2f7a3d;';
-                td.innerHTML = '<span style="display:inline-block;padding:2px 8px;border-radius:10px;' + color + 'font-size:12px;">' + n + ' / ' + (cap || '不限') + ' 人</span>';
-            });
-        })
-        .catch(function () {
-            cells.forEach(function (td) { td.textContent = '—'; });
-        });
-})();
-</script>
+
 </body>
 </html>

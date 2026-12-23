@@ -2,7 +2,7 @@
 
 > 版本 1.0 · 2026-12-19
 > 需求依据：[PRD：教务选课与成绩管理](../product/PRD-教务选课与成绩管理.md)（BR-01～BR-11、§7 异常边界）与 [客户化配置、选课审批与外部集成](../enroll-approval-and-integration.md)。
-> 对应资产：JUnit 70 条 + 接口自动化 33 条 + Playwright UI 9 条（合计 105 条，2026-12-19 全量通过），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
+> 对应资产：JUnit 76 条 + 接口自动化 34 条 + Playwright UI 9 条（合计 119 条，2026-12-23 全量通过），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
 
 ## 1. 范围与用例编号
 
@@ -138,7 +138,7 @@
 
 - **首扫结果**：17 项中通过 12、未通过 4、跳过 1；未通过为 HDR-01、HDR-02、HDR-03、CKI-02（中 3 / 低 1）。
 - **修复**：新增 `SecurityHeadersFilter` 补三个响应头（不设 CSP，避免误伤页面内联脚本）；`application.yml` 的 `server.servlet.session.cookie` 增加 `http-only: true`、`same-site: lax`。
-- **复扫**：加 `--write-probes` 共 17 项全部通过，退出码 0；随后回归接口自动化 33/33 通过。
+- **复扫**：加 `--write-probes` 共 17 项全部通过，退出码 0；随后回归接口自动化 34/34 通过。
 - **扫描器自测**：`tools/security_scan/tests/test_security_scan.py` 13 条，用本地假服务器逐项注入缺陷（删响应头、去 SameSite、放行未登录、越权返回 200、注入串能登录、不锁定、泄露堆栈、XSS 不转义等），验证每项检查的判定与退出码；边界见 [tools/security_scan/README.md](../../tools/security_scan/README.md)（只覆盖 HTTP 层基线，不做漏洞利用或渗透测试）。
 
 ## 6. 执行结果与缺陷闭环
@@ -147,24 +147,24 @@
 
 | 测试层 | 命令 | 结果 |
 |---|---|---|
-| JUnit 5 单元测试 | `mvn -o test` | **70 / 70 通过**，0 失败 0 错误 |
-| 接口自动化 | `pytest tests/api` | **33 / 33 通过**（原 13 + 审批流 10 + 安全与权限 10） |
+| JUnit 5 单元测试 | `mvn -o test` | **76 / 76 通过**，0 失败 0 错误 |
+| 接口自动化 | `pytest tests/api` | **34 / 34 通过**（原 13 + 审批流 10 + 安全与权限 10 + 容量并发 1） |
 | UI 自动化（Playwright） | `pytest tests/ui` | **9 / 9 通过** |
 | 安全基线扫描 | `security_scan.py --base-url http://127.0.0.1:8081` | 复扫 **17 / 17 通过**（修复前 12 过 4 未过 1 跳过） |
 | 扫描器离线自测 | `pytest tools/security_scan/tests` | **13 / 13 通过** |
 
-JUnit 70 条分项（新增 OutboxClaimServiceTest 3 + OutboxDispatcherTest 4）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63。
+JUnit 76 条分项（14 个测试类）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63；新增 `PasswordUtilTest` 3、`ButtonPermissionCatalogTest` 3、`OutboxClaimServiceTest` 3、`OutboxDispatcherTest` 4，合计 76。
 
 ### 6.2 缺陷闭环
 
 | 缺陷 | 发现方式 | 根因 | 修复与回归 |
 |---|---|---|---|
 | D-2026-1217-01 选课时间冲突校验失效，冲突课程可被选上 | Playwright UI 用例 `test_student_enroll_conflict_and_drop_flow` 等待「已选课程（5 门）」超时 | `ScoreMapper.xml` 的 `findSelectedCourses` 只查 `cid/cname/credit/tid/tname/score`，漏查 `day_of_week/start_section/end_section`，`Course.hasTimeConflict` 恒返回 false | 补齐三列并恢复种子时间值；回归 UI 9/9、`mvn test` 通过；同轮补 `for update` 行锁与 `DuplicateKeyException` 兜底，新增并发接口用例 API-11、API-12 |
-| 安全基线 4 项（HDR-01/02/03、CKI-02） | 安全扫描器首扫 | 应用未输出三个安全响应头；会话 Cookie 未显式设置 SameSite | 新增 `SecurityHeadersFilter`，`application.yml` 设置 `http-only: true` 与 `same-site: lax`；复扫 17/17，接口自动化 33/33 |
+| 安全基线 4 项（HDR-01/02/03、CKI-02） | 安全扫描器首扫 | 应用未输出三个安全响应头；会话 Cookie 未显式设置 SameSite | 新增 `SecurityHeadersFilter`，`application.yml` 设置 `http-only: true` 与 `same-site: lax`；复扫 17/17，接口自动化 34/34 |
 
 ### 6.3 AI 用例生成工具（只作草案）
 
-`tools/ai_testgen/` 按 15 个接口契约与 33 条用例/缺陷知识库调用 GLM 生成 30 条 JSON 用例，经 8 项规则校验（必填字段、角色、状态码、断言、引用、查重）保留 24 条（80.0%），拦下契约状态码冲突 3 条、引用为空 3 条、角色越界 3 条；校验器离线自测 10 条。**生成结果只作草案，不自动并入 `tests/`**。执行适配器 `executor.py` 把 24 条合法用例发到独立测试库的 8081 实例上、按契约 `kind` 比较状态码：未绑定占位符符合 **11/24（45.8%）**，绑定 4 个种子占位符后 **14/24（58.3%）**；其余 10 条为前置状态未编排（3）、占位 `applyId` 未造数（4）、角色绑定单一（1）、语义/字段名错误（2）。规则校验解决结构，执行结果暴露前置数据与语义缺口。详见 [tools/ai_testgen/README.md](../../tools/ai_testgen/README.md)。
+`tools/ai_testgen/` 按 15 个接口契约与 34 条用例/缺陷知识库调用 GLM 生成 30 条 JSON 用例，经 8 项规则校验（必填字段、角色、状态码、断言、引用、查重）保留 24 条（80.0%），拦下契约状态码冲突 3 条、引用为空 3 条、角色越界 3 条；校验器离线自测 10 条。**生成结果只作草案，不自动并入 `tests/`**。执行适配器 `executor.py` 把 24 条合法用例发到独立测试库的 8081 实例上、按契约 `kind` 比较状态码：未绑定占位符符合 **11/24（45.8%）**，绑定 4 个种子占位符后 **14/24（58.3%）**；其余 10 条为前置状态未编排（3）、占位 `applyId` 未造数（4）、角色绑定单一（1）、语义/字段名错误（2）。规则校验解决结构，执行结果暴露前置数据与语义缺口。详见 [tools/ai_testgen/README.md](../../tools/ai_testgen/README.md)。
 
 ## 7. 未自动化与边界
 

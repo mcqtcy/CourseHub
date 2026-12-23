@@ -94,6 +94,12 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- BCrypt 密码哈希（只引 crypto 模块，不引入 Spring Security 过滤器链） -->
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-crypto</artifactId>
+      <version>6.2.0</version>
+    </dependency>
   </dependencies>
   <build>
     <plugins>

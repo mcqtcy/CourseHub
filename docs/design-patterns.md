@@ -17,7 +17,7 @@
 
 ## 单元测试
 
-`src/test/java/` 下 10 个测试类、70 条 JUnit 5 测试：
+`src/test/java/` 下 14 个测试类、76 条 JUnit 5 测试：
 
 | 测试类 | 条数 | 覆盖 |
 |---|---|---|
@@ -31,5 +31,9 @@
 | `EnrollApplyStateMachineTest` | 5 | 合法/非法流转、动作判定、审批权限 |
 | `IntegrationSignerTest` | 6 | SHA-256 与 HMAC 公开向量、篡改检测、时间戳 |
 | `OutboxPolicyTest` | 7 | 幂等键、payload 转义、回执解析、退避、DEAD 判定 |
+| `PasswordUtilTest` | 3 | BCrypt 哈希与校验、老库 MD5 兼容分支 |
+| `ButtonPermissionCatalogTest` | 3 | 按钮级权限码目录与模板显隐映射 |
+| `OutboxClaimServiceTest` | 3 | 多实例租约领取：认领、租约接管返回 LOST |
+| `OutboxDispatcherTest` | 4 | 外部投递与 fencing：重试、DEAD、状态更新带认领者校验 |
 
 `pom.xml` 中已引入 `spring-boot-starter-test`，无新增依赖。另见 [code-review-checklist.md](code-review-checklist.md)（代码审查自检表）与 [../tools/ai_testgen/README.md](../tools/ai_testgen/README.md)（AI 用例生成与校验工具）。

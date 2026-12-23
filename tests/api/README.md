@@ -1,6 +1,6 @@
 # CourseHub 接口自动化测试（pytest + requests）
 
-34 条 HTTP 接口用例，与 JUnit 单测（70 条）、Playwright UI 测试（9 条）组成三层测试。
+34 条 HTTP 接口用例，与 JUnit 单测（76 条）、Playwright UI 测试（9 条）组成三层测试，合计 119 条。
 
 ## 覆盖范围
 

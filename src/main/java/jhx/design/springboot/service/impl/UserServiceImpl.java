@@ -9,7 +9,7 @@ import jhx.design.springboot.entity.Teacher;
 import jhx.design.springboot.entity.User;
 import jhx.design.springboot.mapper.MenuMapper;
 import jhx.design.springboot.mapper.UserMapper;
-import jhx.design.springboot.util.MD5Util;
+import jhx.design.springboot.util.PasswordUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,8 +30,7 @@ public class UserServiceImpl implements UserService {
         if (username == null || password == null) return null;
         User user = userMapper.findByUsername(username.trim());
         if (user == null) return null;
-        String encryptedInput = MD5Util.md5WithSalt(password.trim(), user.getSalt());
-        if (encryptedInput != null && encryptedInput.equals(user.getPassword())) {
+        if (PasswordUtil.matches(password.trim(), user.getPassword(), user.getSalt())) {
             return user;
         }
         return null;
@@ -86,11 +85,10 @@ public class UserServiceImpl implements UserService {
         if (userMapper.findByRefId(role, refId) != null) {
             return false;
         }
-        String salt = MD5Util.generateSalt();
         User user = new User();
         user.setUsername(account);
-        user.setSalt(salt);
-        user.setPassword(MD5Util.md5WithSalt(DEFAULT_PASSWORD, salt));
+        user.setSalt("");
+        user.setPassword(PasswordUtil.hash(DEFAULT_PASSWORD));
         user.setRole(role);
         user.setRefId(refId);
         user.setRealName(trim(realName));
@@ -111,11 +109,10 @@ public class UserServiceImpl implements UserService {
         if (userMapper.findByUsername(account) != null) {
             return false;
         }
-        String salt = MD5Util.generateSalt();
         User user = new User();
         user.setUsername(account);
-        user.setSalt(salt);
-        user.setPassword(MD5Util.md5WithSalt(DEFAULT_PASSWORD, salt));
+        user.setSalt("");
+        user.setPassword(PasswordUtil.hash(DEFAULT_PASSWORD));
         user.setRole(User.ROLE_ADMIN);
         user.setRefId(null);
         user.setRealName(trim(realName));
@@ -207,9 +204,8 @@ public class UserServiceImpl implements UserService {
     public boolean verifyPassword(Integer uid, String rawPassword) {
         if (uid == null || rawPassword == null) return false;
         User user = userMapper.findById(uid);
-        if (user == null || user.getSalt() == null) return false;
-        String encrypted = MD5Util.md5WithSalt(rawPassword.trim(), user.getSalt());
-        return encrypted != null && encrypted.equals(user.getPassword());
+        if (user == null) return false;
+        return PasswordUtil.matches(rawPassword.trim(), user.getPassword(), user.getSalt());
     }
 
     @Override
@@ -218,8 +214,7 @@ public class UserServiceImpl implements UserService {
         if (uid == null || oldPassword == null || newPassword == null) return false;
         User user = userMapper.findById(uid);
         if (user == null) return false;
-        String oldEncrypted = MD5Util.md5WithSalt(oldPassword.trim(), user.getSalt());
-        if (oldEncrypted == null || !oldEncrypted.equals(user.getPassword())) {
+        if (!PasswordUtil.matches(oldPassword.trim(), user.getPassword(), user.getSalt())) {
             return false;
         }
         String newRaw = newPassword.trim();
@@ -229,9 +224,8 @@ public class UserServiceImpl implements UserService {
         if (newRaw.equals(oldPassword.trim())) {
             return false;
         }
-        // 换新盐：旧密文立即失效，只有新密码能登录
-        String salt = MD5Util.generateSalt();
-        return userMapper.updatePassword(uid, MD5Util.md5WithSalt(newRaw, salt), salt) > 0;
+        // BCrypt 每次哈希自带随机盐：旧密文立即失效，只有新密码能登录
+        return userMapper.updatePassword(uid, PasswordUtil.hash(newRaw), "") > 0;
     }
 
     @Override
@@ -240,8 +234,7 @@ public class UserServiceImpl implements UserService {
         if (uid == null) return false;
         String raw = (initPassword == null || initPassword.trim().isEmpty())
                 ? DEFAULT_PASSWORD : initPassword.trim();
-        String salt = MD5Util.generateSalt();
-        return userMapper.updatePassword(uid, MD5Util.md5WithSalt(raw, salt), salt) > 0;
+        return userMapper.updatePassword(uid, PasswordUtil.hash(raw), "") > 0;
     }
 
     @Override
@@ -336,3 +329,4 @@ public class UserServiceImpl implements UserService {
         return value == null ? "" : value.trim();
     }
 }
+
