@@ -60,5 +60,6 @@
 
 - JUnit：76 条全部通过（原 70 条中 4 条 MD5 断言改写为 BCrypt，新增 `PasswordUtilTest` 3 条、`ButtonPermissionCatalogTest` 3 条）。
 - API 自动化：`tests/api` 34 条全部通过（针对 8081 关闭验证码的测试实例）。
+- 注：以上为 2026-12-23 当日快照；2026-12-26 新增课程归属校验（`CourseOwnershipGuardTest` 2 条 + `test_security_api.py` 4 条）后，现行口径为 JUnit 78 条、接口 38 条、UI 9 条，见 README。
 - UI 自动化：9/9 通过（43.23s）。Windows 下 `tests/ui/conftest.py` 默认复用系统 Edge，只需安装 Python 包（装在独立依赖目录即可，可用 venv），不用下载 Chromium；页面渲染与按钮显隐另外用 HTTP 请求核对了教师/管理员/学生三种角色。
 - 运行测试实例时发现并修复的两个真实问题：Mapper XML 比较符未放 CDATA 导致应用起不来；`t_user.password` 长度 50 导致 BCrypt 懒升级写入报 `Data too long`。

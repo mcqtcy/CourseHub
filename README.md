@@ -128,7 +128,7 @@ CourseHub
 ├── tools/signal_pipeline/                # 车载信号分层与调度：ODS/DWD/DWS/ADS 四层 + 依赖/重试/幂等/告警 + 离线自测 9 条
 ├── tools/traffic_replay/                 # 流量录制回放与比对：纯标准库录基线+重放+JSON 字段级差异报告 + 离线自测 9 条
 ├── tests/ui/                             # Playwright UI 自动化 9 条
-├── tests/api/                            # pytest + requests 接口自动化 34 条（含 10 条安全与权限用例）
+├── tests/api/                            # pytest + requests 接口自动化 38 条（含 14 条安全与权限用例）
 └── src/main/
     ├── java/jhx/design/springboot/
     │   ├── DesignApplication.java
@@ -139,7 +139,7 @@ CourseHub
     │   ├── filter/                       # AccessLogFilter
     │   ├── util/                         # ExcelUtil、PasswordUtil、ButtonPermissionCatalog、MD5Util（兼容旧库）、RedisCache、EnrollPolicy、EnrollApplyStateMachine、IntegrationSigner、OutboxPolicy
     │   └── experiment/                   # RedisCacheDemo、RedisGuardDemo、concurrency/ConcurrencyDemo
-    ├── test/java/                        # 76 条 JUnit 5 测试
+    ├── test/java/                        # 78 条 JUnit 5 测试
     └── resources/
         ├── application.yml
         ├── mapper/                       # MyBatis XML
@@ -182,7 +182,7 @@ CourseHub
 
 - [docs/database.md](docs/database.md)：14 张表的 ER 图、字段、五处设计上的取舍（联合主键、菜单即权限、按钮级权限码、日志不设外键、删除策略）
 - [docs/auth-flow.md](docs/auth-flow.md)：登录、权限校验、日志采集三张时序图，加 Excel 导入导出的流程，每个分支都能对上代码
-- [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 76 条 JUnit 分项
+- [docs/design-patterns.md](docs/design-patterns.md)：10 种设计/架构手法（AOP 代理、过滤链、模板方法、工厂装配、状态机、事务性 outbox、CAS、越权前置校验、纯函数策略、分层）在代码中的对应位置，附 78 条 JUnit 分项
 - [docs/security-hardening-2026-12-23.md](docs/security-hardening-2026-12-23.md)：BCrypt 懒迁移、登录失败持久化、按钮级权限、索引与课程列表查询优化的实测记录
 - [docs/code-review-checklist.md](docs/code-review-checklist.md)：代码审查自检表（权限两层、注入、转义、事务并发幂等、SQL 与性能、错误码、测试回归、提交约定），每条带仓库真实例子
 - [tools/ai_testgen/](tools/ai_testgen/README.md)：AI 测试用例生成与校验工具（契约 + 用例/缺陷检索 + GLM 生成 + 规则校验）；2026-12-18 实测 30 条生成、24 条通过校验（80.0%），含 10 条离线自测与边界说明
@@ -192,10 +192,10 @@ CourseHub
 - [docs/product/PRD-教务选课与成绩管理.md](docs/product/PRD-教务选课与成绩管理.md)：选课与成绩模块的需求规格，含 11 条业务规则、字段规则表、8 个异常边界、7 条迭代建议
 - [docs/product/流程与原型.html](docs/product/流程与原型.html)：两张流程图、状态流转、三屏低保真原型，浏览器直接打开
 - [docs/concurrency-experiments.md](docs/concurrency-experiments.md)：并发与线程安全实验，含共享计数器、非线程安全集合、双重检查锁、线程池拒绝策略、共享格式化器的实测数据与口径
-- [src/test/java/](src/test/java/)：JUnit 5 测试 **76 条**（14 个测试类：原有 10 个类 63 条，其中 4 条 MD5 断言已改为 BCrypt 校验；新增 `PasswordUtilTest` 3 条、`ButtonPermissionCatalogTest` 3 条、`OutboxClaimServiceTest` 3 条、`OutboxDispatcherTest` 4 条）：原有 MD5 工具类（9）、菜单权限过滤（5）、账号开通与改密（10）、选课人数统计转换（3）、选课时间冲突（5）；新增 `EnrollPolicyTest`（8，配置默认值/窗口边界/门数上限/校验）、`EnrollApplyStateMachineTest`（5，状态流转/动作/审批权限）、`IntegrationSignerTest`（6，SHA-256 与 HMAC 公开向量/篡改检测/时间戳）、`OutboxPolicyTest`（7，幂等键/payload 转义/回执解析/退避/DEAD 判定）、`MenuAuthorizationFilterEnrollAccessTest`（5，新增路径权限）、`PasswordUtilTest`（3，BCrypt 哈希与校验）、`ButtonPermissionCatalogTest`（3，按钮级权限码）、`OutboxClaimServiceTest`（3，多实例租约领取）、`OutboxDispatcherTest`（4，外部投递与 fencing）
+- [src/test/java/](src/test/java/)：JUnit 5 测试 **78 条**（15 个测试类：原有 10 个类 63 条（`MD5UtilTest` 测 MD5 工具与盐生成，BCrypt 由 `PasswordUtilTest` 与 `UserServiceImplTest` 覆盖）；新增 `PasswordUtilTest` 3 条、`ButtonPermissionCatalogTest` 3 条、`OutboxClaimServiceTest` 3 条、`OutboxDispatcherTest` 4 条、`CourseOwnershipGuardTest` 2 条）：原有 MD5 工具类（9）、菜单权限过滤（5）、账号开通与改密（10）、选课人数统计转换（3）、选课时间冲突（5）；新增 `EnrollPolicyTest`（8，配置默认值/窗口边界/门数上限/校验）、`EnrollApplyStateMachineTest`（5，状态流转/动作/审批权限）、`IntegrationSignerTest`（6，SHA-256 与 HMAC 公开向量/篡改检测/时间戳）、`OutboxPolicyTest`（7，幂等键/payload 转义/回执解析/退避/DEAD 判定）、`MenuAuthorizationFilterEnrollAccessTest`（5，新增路径权限）、`PasswordUtilTest`（3，BCrypt 哈希与校验）、`ButtonPermissionCatalogTest`（3，按钮级权限码）、`OutboxClaimServiceTest`（3，多实例租约领取）、`OutboxDispatcherTest`（4，外部投递与 fencing）、`CourseOwnershipGuardTest`（2，管理员放行/教师仅可操作本人课程/改挂他人课程拒绝/学生与未登录拒绝且不查库）
 - [sql/migrate_user_account.sql](sql/migrate_user_account.sql)：手工版账号升级脚本；应用启动时由 `AccountDataMigration` 自动执行同一套幂等升级（同时补齐 3 张新表、默认配置、新菜单），一般无需手跑
 - [tests/ui/](tests/ui/)：Playwright + pytest UI 自动化 9 条，覆盖登录校验、学生选课/时间冲突/退课、越权访问、教师成绩查询、改密校验、管理员操作日志；失败自动截图，详见 [tests/ui/README.md](tests/ui/README.md)
-- [tests/api/](tests/api/)：pytest + requests 接口自动化 **34 条**（原 13 条 + 新增 10 条 `test_enroll_approval_api.py` + 10 条 `test_security_api.py` + 1 条 `test_capacity_api.py` 10 个学生并发抢 3 个名额防超卖）；详见 [tests/api/README.md](tests/api/README.md)
+- [tests/api/](tests/api/)：pytest + requests 接口自动化 **38 条**（原 13 条 + `test_enroll_approval_api.py` 10 条 + `test_security_api.py` 14 条 + `test_capacity_api.py` 1 条 10 个学生并发抢 3 个名额防超卖）；详见 [tests/api/README.md](tests/api/README.md)
 - [docs/enroll-approval-and-integration.md](docs/enroll-approval-and-integration.md)：客户化配置 / 审批流状态机 / outbox 签名与重试设计、权限矩阵、本机 mock OA 验证步骤与实测结果
 - [docs/testing/](docs/testing/)：测试计划、[测试设计（test-design.md）](docs/testing/test-design.md)、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告；[本地 HTTP 压测与优化报告](docs/testing/load-test-report.md)（2026-12-22：50/100/200 并发；访问日志改异步批量后 200 并发 QPS 提升 3.2–5 倍、P95 降 63–80%）；[课程容量与防超卖说明](docs/testing/capacity-and-oversell.md)（锁课程行 + 锁定读最新人数，10 抢 3 恰好 3 成功）；测试设计按「需求条款 → 测试点 → 用例 → 结果 → 缺陷」串起选课、审批流、安全与权限三块
 - [tests/load/](tests/load/README.md)：纯标准库 HTTP 压测脚本，测课程列表、我的选课、选课事务路径；优化前 14,726 请求 0 失败、吞吐 170–210 QPS；优化后 62,556 请求 0 失败、200 并发 QPS 564–1009，复跑方式与前后对比见 [load-test-report.md](docs/testing/load-test-report.md)
@@ -214,7 +214,7 @@ pytest tests/api -v
 pytest tests/ui -v
 ```
 
-测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **119 条**（JUnit 76 + 接口 34 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
+测试实例通过 `coursehub.captcha.enabled=false`（或环境变量 `CAPTCHA_ENABLED=false`）关闭图形验证码校验，默认配置仍为开启。三层自动化合计 **125 条**（JUnit 78 + 接口 38 + UI 9），CI 的 `api-and-ui-e2e` job 用 MySQL 8 service 起 8081 跑接口与 UI 测试。
 
 ### 本地 HTTP 压测（2026-12-22）
 
@@ -292,7 +292,7 @@ UI 用例发现并修复了选课时间冲突检测失效问题：`ScoreMapper.f
 - 日志为什么两条通道：操作日志要业务语义（谁改了哪条成绩），只能从方法参数里拿；访问日志要 IP、耗时、URI，只有 Filter 拿得到。混一张表会出现一半字段为空。
 - 密码已从 MD5 + salt 升级为 BCrypt（强度 10），老账号登录成功后自动懒升级，不停机、不刷全库；`t_user.password` 由 `varchar(50)` 自动拓宽到 `varchar(100)`。
 - 课程容量与防超卖：2026-12-22 补上 `t_course.capacity`（默认 50），选课锁学生行再锁课程行，在锁内用 `SELECT sid FROM t_sc WHERE cid=? FOR UPDATE` 读最新人数后判断，`EnrollPolicy.checkCapacity` 拒绝满员；新增/编辑/导入导出/课程列表/我的选课页都带容量显示；10 个学生并发抢 3 个名额的接口用例断言恰好 3 成功、7 个 409、第 4 人仍被拒。没有候补队列和抢课限流，详见 [docs/testing/capacity-and-oversell.md](docs/testing/capacity-and-oversell.md)。
-- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数已落 `t_login_attempt` 表，重启/多实例共享，连续 5 次锁定 10 分钟；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 76 条、接口 34 条（含容量并发抢课、并发选课与并发审批、10 条安全与权限用例）、Playwright UI 9 条。
+- 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数已落 `t_login_attempt` 表，重启/多实例共享，连续 5 次锁定 10 分钟；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 78 条、接口 38 条（含容量并发抢课、并发选课与并发审批、14 条安全与权限用例）、Playwright UI 9 条。
 - 新模块的边界：客户化配置是 DB 行级 key-value，只有 5 项规则、没有配置版本/灰度；审批流是单级审批（学生提交 → 任课教师/管理员一次通过或驳回），没有多级会签/转审；outbox 投递已支持多实例安全领取：每个实例各自 `@Scheduled` 轮询，先在短事务里 `FOR UPDATE SKIP LOCKED` 选到期行并写认领者 `claim_owner` + 租约 `lease_until`，HTTP 投递在事务外，状态更新带 `claim_owner` fencing（租约被接管时更新 0 行、返回 LOST）；实例宕机租约到期后可由其他实例重新认领。边界：领取逻辑有 7 条 JUnit（含租约接管返回 LOST），**没有在真实多实例 + MySQL 集群上做过并发压测**，租约时长（默认 30s）和批次大小需按实际投递耗时调；签名密钥放在配置项里，未接 KMS；mock OA 只用于本机联调，不替代真实第三方系统联调。
 - 性能方面：2026-12-22 两轮本地 HTTP 压测，50/100/200 并发 0 失败；把访问日志改成异步批量后，200 并发 QPS 从 175–202 提到 564–1009，P95 从 1.9–2.1s 降到 0.38–0.77s；`course_list` 之前的瓶颈是整页渲染 + 前端逐个统计人数，2026-12-23 已改为 SQL 内一次带出已选人数、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引（未重新跑压测，优化后数字待复测）；“万级数据分页是毫秒级”仍只是本地单请求感受，不是生产容量结论。
 

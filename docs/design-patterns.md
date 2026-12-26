@@ -17,7 +17,7 @@
 
 ## 单元测试
 
-`src/test/java/` 下 14 个测试类、76 条 JUnit 5 测试：
+`src/test/java/` 下 15 个测试类、78 条 JUnit 5 测试：
 
 | 测试类 | 条数 | 覆盖 |
 |---|---|---|
@@ -35,5 +35,6 @@
 | `ButtonPermissionCatalogTest` | 3 | 按钮级权限码目录与模板显隐映射 |
 | `OutboxClaimServiceTest` | 3 | 多实例租约领取：认领、租约接管返回 LOST |
 | `OutboxDispatcherTest` | 4 | 外部投递与 fencing：重试、DEAD、状态更新带认领者校验 |
+| `CourseOwnershipGuardTest` | 2 | 管理员放行、教师仅可操作本人课程、改挂他人课程拒绝、学生/未登录/空课程号拒绝且不查库 |
 
 `pom.xml` 中已引入 `spring-boot-starter-test`，无新增依赖。另见 [code-review-checklist.md](code-review-checklist.md)（代码审查自检表）与 [../tools/ai_testgen/README.md](../tools/ai_testgen/README.md)（AI 用例生成与校验工具）。

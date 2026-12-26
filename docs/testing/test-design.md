@@ -2,7 +2,7 @@
 
 > 版本 1.0 · 2026-12-19
 > 需求依据：[PRD：教务选课与成绩管理](../product/PRD-教务选课与成绩管理.md)（BR-01～BR-11、§7 异常边界）与 [客户化配置、选课审批与外部集成](../enroll-approval-and-integration.md)。
-> 对应资产：JUnit 76 条 + 接口自动化 34 条 + Playwright UI 9 条（合计 119 条，2026-12-23 全量通过），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
+> 对应资产：JUnit 78 条 + 接口自动化 38 条 + Playwright UI 9 条（合计 125 条，2026-12-26 课程归属校验补齐后全量口径），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
 
 ## 1. 范围与用例编号
 
@@ -12,7 +12,7 @@
 | 二、客户化配置与审批流 | 审批与集成设计 §1～§3 | JUnit `EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7、`MenuAuthorizationFilterEnrollAccessTest` 5；接口 API-A01～API-A10 | 非法配置生效、状态越权、并发重复审批、事务与投递不一致 |
 | 三、安全与权限 | 审批与集成设计 §2 权限矩阵、[tools/security_scan/README.md](../../tools/security_scan/README.md) | 接口 API-S01～API-S10；JUnit `MenuAuthorizationFilterTest` 5 + `EnrollAccessTest` 5；UI-06；安全基线扫描 17 项 + 扫描器自测 13 条 | 未登录访问、水平/垂直越权、SQL 注入、存储型 XSS、口令爆破、敏感信息与响应头缺失 |
 
-用例编号约定：API-01～API-13、UI-01～UI-09 沿用 [test-cases.md](test-cases.md)；**API-A01～A10** = `tests/api/test_enroll_approval_api.py` 的 10 个用例（同文件顺序）；**API-S01～S10** = `tests/api/test_security_api.py` 的 10 个用例（同文件顺序）。
+用例编号约定：API-01～API-13、UI-01～UI-09 沿用 [test-cases.md](test-cases.md)；**API-A01～A10** = `tests/api/test_enroll_approval_api.py` 的 10 个用例（同文件顺序）；**API-S01～S14** = `tests/api/test_security_api.py` 的 14 个用例（同文件顺序，S11～S14 为 2026-12-26 新增的跨教师写接口归属越权）。
 
 ## 2. 设计方法总览
 
@@ -143,17 +143,17 @@
 
 ## 6. 执行结果与缺陷闭环
 
-### 6.1 执行汇总（2026-12-19 复核）
+### 6.1 执行汇总（2026-12-26 复核）
 
 | 测试层 | 命令 | 结果 |
 |---|---|---|
-| JUnit 5 单元测试 | `mvn -o test` | **76 / 76 通过**，0 失败 0 错误 |
-| 接口自动化 | `pytest tests/api` | **34 / 34 通过**（原 13 + 审批流 10 + 安全与权限 10 + 容量并发 1） |
+| JUnit 5 单元测试 | `mvn -o test` | **78 / 78 通过**，0 失败 0 错误 |
+| 接口自动化 | `pytest tests/api` | **38 / 38 通过**（原 13 + 审批流 10 + 安全与权限 14 + 容量并发 1） |
 | UI 自动化（Playwright） | `pytest tests/ui` | **9 / 9 通过** |
 | 安全基线扫描 | `security_scan.py --base-url http://127.0.0.1:8081` | 复扫 **17 / 17 通过**（修复前 12 过 4 未过 1 跳过） |
 | 扫描器离线自测 | `pytest tools/security_scan/tests` | **13 / 13 通过** |
 
-JUnit 76 条分项（14 个测试类）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63；新增 `PasswordUtilTest` 3、`ButtonPermissionCatalogTest` 3、`OutboxClaimServiceTest` 3、`OutboxDispatcherTest` 4，合计 76。
+JUnit 78 条分项（15 个测试类）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63；新增 `PasswordUtilTest` 3、`ButtonPermissionCatalogTest` 3、`OutboxClaimServiceTest` 3、`OutboxDispatcherTest` 4、`CourseOwnershipGuardTest` 2，合计 78。
 
 ### 6.2 缺陷闭环
 
