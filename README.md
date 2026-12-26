@@ -99,6 +99,18 @@ flowchart LR
 
 密码用 BCrypt（强度 10，盐内嵌在 60 位密文里），同一个密码每次生成的密文也不同。老库的加盐 MD5 账号仍能登录，登录成功后 `UserRealm` 会自动把密码改写成 BCrypt。
 
+### Docker Compose 本地部署
+
+根目录提供 `Dockerfile`、`docker-compose.yml` 与 `deploy/nginx.conf`，用 MySQL 8 + 应用 + Nginx 三个容器拉起本地演示环境，不需要在宿主机装 JDK 或 MySQL：
+
+```bash
+docker compose up -d --build
+docker compose ps
+# 浏览器打开 http://localhost
+```
+
+默认账号仍是 `admin / 123456`、`20240001 / 123456`、`T2024001 / 123456`；80 被占用时设 `HTTP_PORT=8080`。说明：交付出这套文件的本机没有安装 Docker，**未做容器实跑验证**，首次启动请以 `docker compose logs app` 为准；详细参数、环境变量与排障见 [docs/deploy.md](docs/deploy.md)。这套只用于本机演示，不是公网上线架构；压测数据仍以 `docs/testing/load-test-report.md` 的 2026-12-22 本机数据为准。
+
 ### 账号规则
 
 - **登录账号 = 学号（学生）/ 教工号（教师）**，管理员账号固定为 `admin`；
@@ -200,6 +212,7 @@ CourseHub
 - [docs/testing/](docs/testing/)：测试计划、[测试设计（test-design.md）](docs/testing/test-design.md)、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告；[本地 HTTP 压测与优化报告](docs/testing/load-test-report.md)（2026-12-22：50/100/200 并发；访问日志改异步批量后 200 并发 QPS 提升 3.2–5 倍、P95 降 63–80%）；[课程容量与防超卖说明](docs/testing/capacity-and-oversell.md)（锁课程行 + 锁定读最新人数，10 抢 3 恰好 3 成功）；测试设计按「需求条款 → 测试点 → 用例 → 结果 → 缺陷」串起选课、审批流、安全与权限三块
 - [tests/load/](tests/load/README.md)：纯标准库 HTTP 压测脚本，测课程列表、我的选课、选课事务路径；优化前 14,726 请求 0 失败、吞吐 170–210 QPS；优化后 62,556 请求 0 失败、200 并发 QPS 564–1009，复跑方式与前后对比见 [load-test-report.md](docs/testing/load-test-report.md)
 - [docs/api/auth-and-enrollment.md](docs/api/auth-and-enrollment.md)：登录、权限、选课/退课、教师批量录入接口与错误码说明
+- [docs/deploy.md](docs/deploy.md)：Docker Compose 本地部署说明、环境变量、排障与边界（本机未装 Docker，未实跑验证）
 
 ### 接口与 UI 自动化测试
 

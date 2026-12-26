@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.vscode
+target
+tests
+docs
+*.md
+*.log
+*.bat
+*.sh
+mvnw
+mvnw.cmd
