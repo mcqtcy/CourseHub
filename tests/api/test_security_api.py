@@ -3,7 +3,8 @@
 
 覆盖：未登录拦截（GET/POST）、登出后会话失效、登录 SQL 注入尝试、连续失败锁定、
 教师访问管理员接口 403、申请参数防篡改与越权查询（sid/status 被忽略）、
-存储型 XSS 转义、查询参数 SQL 注入无效、改密校验（原密码/强度）与敏感字段不外泄。
+存储型 XSS 转义、查询参数 SQL 注入无效、改密校验（原密码/强度）与敏感字段不外泄、
+教师写接口跨课程归属越权 403（成绩增改删与课程更新）及已有成绩不允许删除。
 前置同 test_enroll_approval_api.py：8081 测试实例已启动（验证码关闭），每个用例自清理。
 """
 import re
@@ -231,3 +232,56 @@ def test_sensitive_fields_not_exposed(student, admin, base_url):
         low = text.lower()
         for word in ("password", "salt", "secret"):
             assert word not in low, (word, text[:200])
+
+
+# ===== 教师课程归属校验（P0-2）：T2024012 教 cid=9/13，cid=1 属 T2024001 =====
+def _score_1_java(admin, base_url):
+    """管理员视角查学生 1 的 Java 程序设计成绩，确认跨教师写操作未改动数据。"""
+    resp = admin.get(base_url + "/sc/list", params={"sName": "冯明", "cname": "Java程序设计"}, timeout=10)
+    assert resp.status_code == 200
+    return resp.text
+
+
+def test_teacher_cannot_add_score_for_other_teacher_course(teacher_ml, admin, base_url):
+    before = _score_1_java(admin, base_url)
+    assert "73.0" in before
+    resp = teacher_ml.post(base_url + "/sc/add",
+                           data={"sid": 1, "cid": 1, "score": 88.5}, timeout=10)
+    assert resp.status_code == 403, (resp.status_code, resp.text[:200])
+    assert "73.0" in _score_1_java(admin, base_url)
+
+
+def test_teacher_cannot_update_score_for_other_teacher_course(teacher_ml, admin, base_url):
+    before = _score_1_java(admin, base_url)
+    assert "73.0" in before
+    resp = teacher_ml.post(base_url + "/sc/update",
+                           data={"sid": 1, "cid": 1, "score": 99.9}, timeout=10)
+    assert resp.status_code == 403, (resp.status_code, resp.text[:200])
+    assert "73.0" in _score_1_java(admin, base_url)
+
+
+def test_teacher_cannot_delete_score_for_other_teacher_course(teacher_ml, admin, base_url):
+    before = _score_1_java(admin, base_url)
+    assert "73.0" in before
+    # 跨教师删除：403 归属拦截
+    resp = teacher_ml.get(base_url + "/sc/delete", params={"sid": 1, "cid": 1}, timeout=10)
+    assert resp.status_code == 403, (resp.status_code, resp.text[:200])
+    # 本教师删除已有成绩：复用 drop() 的「已有成绩不允许删」规则，409 拒绝
+    teacher_java, _ = login(base_url, "T2024001", "123456")
+    conflict = teacher_java.get(base_url + "/sc/delete", params={"sid": 1, "cid": 1}, timeout=10)
+    assert conflict.status_code == 409, (conflict.status_code, conflict.text[:200])
+    assert "73.0" in _score_1_java(admin, base_url)
+
+
+def test_teacher_cannot_update_other_teacher_course(teacher_ml, base_url):
+    other_form = {
+        "cid": 1, "cname": "Java程序设计", "credit": "4.0", "tid": 1,
+        "dayOfWeek": 1, "startSection": 1, "endSection": 2, "capacity": 50,
+    }
+    resp = teacher_ml.post(base_url + "/course/update", data=other_form, timeout=10)
+    assert resp.status_code == 403, (resp.status_code, resp.text[:200])
+    # 教师更新本人课程仍放行
+    own_form = dict(other_form, cid=9, cname="机器学习导论", credit="3.0", tid=12,
+                    dayOfWeek=5, startSection=1, endSection=2)
+    allowed = teacher_ml.post(base_url + "/course/update", data=own_form, timeout=10)
+    assert allowed.status_code == 200, (allowed.status_code, allowed.text[:200])

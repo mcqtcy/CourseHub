@@ -11,6 +11,7 @@ import jhx.design.springboot.util.ButtonPermissionCatalog;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import jhx.design.springboot.service.CourseService;
 import jhx.design.springboot.service.StudentService;
+import jhx.design.springboot.util.CourseOwnershipGuard;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,8 @@ public class ScoreController {
     private CourseService courseService;
     @Autowired
     private jhx.design.springboot.service.BizConfigService bizConfigService;
+    @Autowired
+    private CourseOwnershipGuard courseOwnershipGuard;
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
@@ -147,7 +150,8 @@ public class ScoreController {
 
     @PostMapping("/add")
     @RequiresPermissions(ButtonPermissionCatalog.SCORE_ADD)
-    public String add(Score sc) {
+    public String add(Score sc, HttpSession session) {
+        courseOwnershipGuard.assertCanOperateCourse((User) session.getAttribute("user"), sc.getCid());
         scoreService.add(sc);
         return "redirect:/sc/list";
     }
@@ -165,15 +169,25 @@ public class ScoreController {
 
     @PostMapping("/update")
     @RequiresPermissions(ButtonPermissionCatalog.SCORE_EDIT)
-    public String update(Score sc) {
+    public String update(Score sc, HttpSession session) {
+        courseOwnershipGuard.assertCanOperateCourse((User) session.getAttribute("user"), sc.getCid());
         scoreService.update(sc);
         return "redirect:/sc/list";
     }
 
     @GetMapping("/delete")
     @RequiresPermissions(ButtonPermissionCatalog.SCORE_DELETE)
-    public String delete(Integer sid, Integer cid) {
-        scoreService.delete(sid, cid);
+    public String delete(Integer sid, Integer cid, HttpSession session, HttpServletResponse response) throws Exception {
+        courseOwnershipGuard.assertCanOperateCourse((User) session.getAttribute("user"), cid);
+        // 复用 drop() 的「已有成绩不允许删」规则，防止绕过前端抹掉成绩
+        if (!scoreService.drop(sid, cid)) {
+            response.setStatus(HttpServletResponse.SC_CONFLICT);
+            response.setContentType("text/html;charset=UTF-8");
+            response.getWriter().write("<div style=\"font-family:Microsoft YaHei;margin:60px auto;text-align:center\">"
+                    + "<h3>409 删除被拒</h3><p>未选该课程，或已有成绩不允许删除。</p>"
+                    + "<p><a href=\"javascript:history.back()\">返回上一页</a></p></div>");
+            return null;
+        }
         return "redirect:/sc/list";
     }
 

@@ -9,6 +9,7 @@ import jhx.design.springboot.service.CourseService;
 import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.service.TeacherService;
 import jhx.design.springboot.util.ButtonPermissionCatalog;
+import jhx.design.springboot.util.CourseOwnershipGuard;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import jhx.design.springboot.util.ExcelUtil;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,6 +33,8 @@ public class CourseController {
     private TeacherService teacherService;
     @Autowired
     private ScoreService scoreService;
+    @Autowired
+    private CourseOwnershipGuard courseOwnershipGuard;
 
     /** 把 SQL 统计结果转成 cid -> 已选人数，供课程列表前端展示。 */
     public static Map<Integer, Integer> toEnrollmentMap(List<Map<String, Object>> rows) {
@@ -101,7 +104,8 @@ public class CourseController {
 
     @PostMapping("/update")
     @RequiresPermissions(ButtonPermissionCatalog.COURSE_EDIT)
-    public String update(Course course) {
+    public String update(Course course, HttpSession session) {
+        courseOwnershipGuard.assertCanUpdateCourse((User) session.getAttribute("user"), course);
         courseService.update(course);
         return "redirect:/course/list";
     }
