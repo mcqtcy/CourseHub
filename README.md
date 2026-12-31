@@ -1,8 +1,43 @@
 # CourseHub
 
-![CI](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml/badge.svg)](https://github.com/mcqtcy/CourseHub/actions/workflows/ci.yml)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 
-> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 74 business Java classes, 14 tables, 28 server-rendered pages, menu/role/button/data-level permissions, BCrypt password hashing with lazy migration from MD5, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, course capacity with row-lock anti-oversell, async batched access logging, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 76 JUnit + 34 API + 9 Playwright UI tests in GitHub Actions CI.
+> 教务选课管理系统：Spring Boot 3 + MyBatis + MySQL + Shiro 服务端渲染，覆盖课程、教师、学生、成绩、选课五块业务，重点做权限、并发一致性与可验证的工程化。
+
+<p align="center">
+  <img src="tests/ui/test-results/test_student_enroll_conflict_and_drop_flow.png" width="49%" alt="学生选课页">
+  <img src="tests/ui/test-results/test_teacher_score_search.png" width="49%" alt="教师成绩管理页">
+</p>
+
+| 核心数字 | 结果 |
+|---|---|
+| 规模 | 74 个业务 Java 类、14 张表、28 个页面，约 7000 行代码 |
+| 权限 | 菜单（URL 前缀）+ 角色 + 按钮权限码 + 数据权限（教师/学生只看本人数据） |
+| 并发一致性 | 选课行锁防超卖（10 并发抢 3 名额恰好 3 成功）；审批 CAS；outbox `FOR UPDATE SKIP LOCKED` 多实例领取 + 签名回调 + 退避重试 |
+| 性能 | 访问日志异步批量落库后，200 并发 QPS 175–202 → 564–1009，P95 降 63–80%（2026-12-22 本机压测） |
+| 测试与 CI | JUnit **78** + 接口自动化 **38** + Playwright UI **9** = 125 条；GitHub Actions 含 MySQL 8 service |
+| 安全 | BCrypt 懒升级、登录失败 5 次锁定、安全基线扫描 17/17 通过 |
+
+**30 秒上手**（需本机 MySQL 8 + JDK 17）：
+
+```bash
+mysql -u root -p < sql/course_sys.sql   # 首次建库
+./run.sh                                 # Windows 双击 启动.bat；访问 http://localhost:8080
+# 演示账号：admin / 123456（管理员）、20240001 / 123456（学生）、T2024001 / 123456（教师）
+```
+
+> 文档入口：[docs/database.md](docs/database.md) · [docs/auth-flow.md](docs/auth-flow.md) · [docs/design-patterns.md](docs/design-patterns.md) · [docs/testing/](docs/testing/)；更完整的说明保留在下方。
+
+<details>
+<summary><b>English TL;DR</b></summary>
+
+> **English TL;DR** — A Spring Boot 3 + MyBatis + MySQL + Shiro course-selection system: 74 business Java classes, 14 tables, 28 server-rendered pages, menu/role/button/data-level permissions, BCrypt password hashing with lazy migration from MD5, account binding and migration, configurable business rules, an enrollment-approval workflow with CAS state transitions, course capacity with row-lock anti-oversell, async batched access logging, a transactional outbox with HMAC-SHA256 signed callbacks and exponential-backoff retries, Excel import/export, recommender experiments, and 78 JUnit + 38 API + 9 Playwright UI tests in GitHub Actions CI.
+
+</details>
 
 教务选课管理系统，Spring Boot 3 + MyBatis + Shiro，服务端渲染，没有前后端分离。
 
@@ -271,7 +306,7 @@ CAPTCHA_ENABLED=false mvn spring-boot:run -Dspring-boot.run.arguments=\
 - 申请与审批：学生 `20240001` 在 `/enroll/my` 选课并提交申请 → 任课教师 `T2024012`（机器学习导论）在 `/enroll/pending` 通过 → 学生已选由 4 门变 5 门，`t_approval_log` 记 SUBMIT/APPROVE，`t_integration_outbox` 新增 `ENROLL_APPROVED:{applyId}`。
 - 业务规则：管理员 `/enroll/admin/config` 修改后立即生效（时间窗、门数上限、冲突校验开关、审批模式）；非法配置返回 400。
 - 集成投递（2026-12-18 本机实测）：正常回调 SENT 并拿到回执号；`/oa/_fault?status=500&count=2` 注入 2 次 500 后重试成功（`retryCount=2`、`lastHttpStatus=200`、有回执）；注入 10 次 500 时 3 次（`max-retries=3`）后转 DEAD（`lastError=HTTP 500 …`），`/integration/retry` 重置后再次投递成功；mock OA 对过期时间戳与错误签名均返回 401。
-- 实测（2026-12-23）：`mvn test` 76/76 通过；`pytest tests/api` 34/34 通过（9.49s，针对 8081 关闭验证码的测试实例）；`pytest tests/ui` **9/9 通过**（43.23s，Windows 默认复用系统 Edge，playwright 依赖装在独立依赖目录（可用 venv），无需下载 Chromium）。页面与按钮显隐另外用 HTTP 请求核对了管理员/教师/学生三种角色。
+- 实测（2026-12-23）：`mvn test` 76/76 通过；`pytest tests/api` 34/34 通过（9.49s，针对 8081 关闭验证码的测试实例）；`pytest tests/ui` **9/9 通过**（43.23s，Windows 默认复用系统 Edge，playwright 依赖装在独立依赖目录（可用 venv），无需下载 Chromium）。页面与按钮显隐另外用 HTTP 请求核对了管理员/教师/学生三种角色。（当前最新口径为 JUnit 78 + 接口 38 + UI 9 = 125 条，CI 通过。）
 - 本机没有 `mvn` 时：直接运行 `mvnw.cmd test`，它会依次查找 `MAVEN_CMD`、PATH、`MAVEN_HOME`、`IDEA_HOME` 和 IntelliJ 自带 Maven；也可手动 `set MAVEN_CMD=<IDEA 自带 Maven 的 mvn.cmd 路径>`。
 
 选课并发一致性：`ScoreServiceImpl.enroll/drop` 在 `@Transactional` 内先 `lockStudentForUpdate` 锁定学生行，同一学生选课/退课串行执行；`enroll` 捕获 `DuplicateKeyException`，并发重复提交返回统一业务错误 JSON。接口自动化包含 5 线程重复选课（仅 1 次成功）与 2 线程并发选冲突课程（仅 1 门成功、另 1 个返回 409）两条用例。
