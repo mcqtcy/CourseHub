@@ -48,6 +48,11 @@ public class ShiroConfig {
         chain.put("/img/**", "anon");
         chain.put("/favicon.ico", "anon");
         chain.put("/error", "anon");
+        // 运行指标端点：本机演示直接放行，公网部署时应改为仅内网/管理员可访问
+        chain.put("/actuator/health", "anon");
+        chain.put("/actuator/info", "anon");
+        chain.put("/actuator/metrics/**", "anon");
+        chain.put("/actuator/prometheus", "anon");
         chain.put("/**", "authc,menu");
         bean.setFilterChainDefinitionMap(chain);
         return bean;

@@ -36,6 +36,7 @@ public class AccessLogFilter implements Filter {
         String uri = req.getRequestURI();
 
         if (uri.startsWith("/css/") || uri.startsWith("/js/") || uri.startsWith("/img/")
+                || uri.startsWith("/actuator")     // 指标抓取不进访问日志，避免自己刷自己
                 || uri.startsWith("/WEB-INF/") || uri.endsWith(".html") && !uri.contains("list")) {
             return;
         }

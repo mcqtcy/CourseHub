@@ -67,3 +67,16 @@ coursehub:
     max-delay-ms: 300000
     max-retries: 5
     batch-size: 20
+
+# 运行指标（Actuator + Prometheus 文本格式，Micrometer 自动埋点 HTTP 请求、JVM、连接池）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: coursehub

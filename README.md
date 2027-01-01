@@ -59,6 +59,7 @@ mysql -u root -p < sql/course_sys.sql   # 首次建库
 | 统计图 | 各课程选课人数、成绩分数段分布（ECharts） |
 | 课程列表人数列 | 分页 SQL 内用子查询按 `t_sc(cid)` 一次带出每门课已选人数，模板直接渲染「已选人数 / 容量」；教师列表也改为 SQL 分页，不再查全表后内存过滤 |
 | 日志 | 操作日志走 AOP 切面；访问日志走 Filter，`Log4jDbAppender` 异步有界队列 + 单连接批量落库（每批 100 条 / 200ms），不再在请求线程里同步插库（2026-12-22 压测优化）；两条日志都带 `trace_id`（与响应头 `X-Trace-Id` 同值），可按 traceId 串起一次请求的访问日志与操作日志，两个日志查询页的关键字也支持按 traceId 搜（2027-01-01） |
+| 运行指标 | Spring Boot Actuator + Micrometer + Prometheus：`/actuator/health`（DB/磁盘/进程探针）、`/actuator/metrics`、`/actuator/prometheus`（HTTP 请求计数与耗时、JVM 内存/GC/线程、Tomcat 线程池等），指标统一带 `application=coursehub` 标签；`/actuator/**` 不进访问日志，避免抓指标自己刷自己（2027-01-01） |
 | 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
 | 客户化配置 | `t_biz_config` 存 5 项选课业务规则（冲突校验开关、选课时间窗起止、每生选课门数上限、审批模式），管理员在 `/enroll/admin/config` 修改后下一次请求立即生效，无需改代码或重启；默认值与升级前一致 |
 | 选课申请审批 | 学生提交申请/存草稿/撤回，教师只审批自己所教课程、管理员可审全部；状态机 DRAFT→PENDING→APPROVED/REJECTED、DRAFT/PENDING→WITHDRAWN；审批用 `UPDATE … WHERE status='PENDING'` CAS 防并发重复审批，通过后在同一事务里调用选课并落库，写 `t_approval_log` 审批日志；`uk_apply_active` 唯一索引保证同一学生同一课程同时只有一张待处理申请单 |
@@ -216,6 +217,7 @@ CourseHub
 | GET | `/course/api/enrollmentStats` | cid → 已选人数（课程列表页用它填充人数列） |
 | GET | `/chart/dashboard` | 数据看板（汇总上面两个接口，一屏展示） |
 | GET | `/log/operationList`、`/log/accessList` | 操作日志、访问日志 |
+| GET | `/actuator/health`、`/actuator/metrics`、`/actuator/metrics/{name}`、`/actuator/prometheus` | 运行指标（Actuator + Prometheus；本机演示放行，公网部署应限制为内网/管理员） |
 | GET / POST | `/log/operationExport`、`/log/operationImport` | 日志导出、导入 |
 | GET | `/enroll/my`、`/enroll/api/my` | 学生：我的选课申请页 / JSON 列表（sid 从会话取） |
 | POST | `/enroll/apply`、`/enroll/draft`、`/enroll/submitDraft`、`/enroll/withdraw` | 学生：提交申请、存草稿、提交草稿、撤回（均仅本人） |
