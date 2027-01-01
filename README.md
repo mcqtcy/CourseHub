@@ -18,7 +18,7 @@
 | 规模 | 74 个业务 Java 类、14 张表、28 个页面，约 7000 行代码 |
 | 权限 | 菜单（URL 前缀）+ 角色 + 按钮权限码 + 数据权限（教师/学生只看本人数据） |
 | 并发一致性 | 选课行锁防超卖（10 并发抢 3 名额恰好 3 成功）；审批 CAS；outbox `FOR UPDATE SKIP LOCKED` 多实例领取 + 签名回调 + 退避重试 |
-| 性能 | 访问日志异步批量落库后，200 并发 QPS 175–202 → 564–1009，P95 降 63–80%（2026-12-22 本机压测） |
+| 性能 | 访问日志异步批量落库后，200 并发 QPS 175–202 → 564–1009（2026-12-22）；索引与 SQL 优化后同脚本复测 200 并发 QPS 889–962、P95 0.40–0.50s（2027-01-01，暖机口径） |
 | 测试与 CI | JUnit **78** + 接口自动化 **38** + Playwright UI **9** = 125 条；GitHub Actions 含 MySQL 8 service |
 | 安全 | BCrypt 懒升级、登录失败 5 次锁定、安全基线扫描 17/17 通过 |
 
@@ -244,8 +244,8 @@ CourseHub
 - [tests/ui/](tests/ui/)：Playwright + pytest UI 自动化 9 条，覆盖登录校验、学生选课/时间冲突/退课、越权访问、教师成绩查询、改密校验、管理员操作日志；失败自动截图，详见 [tests/ui/README.md](tests/ui/README.md)
 - [tests/api/](tests/api/)：pytest + requests 接口自动化 **38 条**（原 13 条 + `test_enroll_approval_api.py` 10 条 + `test_security_api.py` 14 条 + `test_capacity_api.py` 1 条 10 个学生并发抢 3 个名额防超卖）；详见 [tests/api/README.md](tests/api/README.md)
 - [docs/enroll-approval-and-integration.md](docs/enroll-approval-and-integration.md)：客户化配置 / 审批流状态机 / outbox 签名与重试设计、权限矩阵、本机 mock OA 验证步骤与实测结果
-- [docs/testing/](docs/testing/)：测试计划、[测试设计（test-design.md）](docs/testing/test-design.md)、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告；[本地 HTTP 压测与优化报告](docs/testing/load-test-report.md)（2026-12-22：50/100/200 并发；访问日志改异步批量后 200 并发 QPS 提升 3.2–5 倍、P95 降 63–80%）；[课程容量与防超卖说明](docs/testing/capacity-and-oversell.md)（锁课程行 + 锁定读最新人数，10 抢 3 恰好 3 成功）；测试设计按「需求条款 → 测试点 → 用例 → 结果 → 缺陷」串起选课、审批流、安全与权限三块
-- [tests/load/](tests/load/README.md)：纯标准库 HTTP 压测脚本，测课程列表、我的选课、选课事务路径；优化前 14,726 请求 0 失败、吞吐 170–210 QPS；优化后 62,556 请求 0 失败、200 并发 QPS 564–1009，复跑方式与前后对比见 [load-test-report.md](docs/testing/load-test-report.md)
+- [docs/testing/](docs/testing/)：测试计划、[测试设计（test-design.md）](docs/testing/test-design.md)、用例清单、真实缺陷记录（D-2026-1217-01）与测试报告；[本地 HTTP 压测与优化报告](docs/testing/load-test-report.md)（2026-12-22：50/100/200 并发；访问日志改异步批量后 200 并发 QPS 提升 3.2–5 倍、P95 降 63–80%；2027-01-01 索引/SQL 优化后复测 `course_list` 200 并发 QPS 564→889、P95 766→500ms）；[课程容量与防超卖说明](docs/testing/capacity-and-oversell.md)（锁课程行 + 锁定读最新人数，10 抢 3 恰好 3 成功）；测试设计按「需求条款 → 测试点 → 用例 → 结果 → 缺陷」串起选课、审批流、安全与权限三块
+- [tests/load/](tests/load/README.md)：纯标准库 HTTP 压测脚本，测课程列表、我的选课、选课事务路径；优化前 14,726 请求 0 失败、吞吐 170–210 QPS；优化后 62,556 请求 0 失败、200 并发 QPS 564–1009；索引与 SQL 优化后复测 73,062 请求 0 失败、200 并发 QPS 889–962；复跑方式与前后对比见 [load-test-report.md](docs/testing/load-test-report.md)
 - [docs/api/auth-and-enrollment.md](docs/api/auth-and-enrollment.md)：登录、权限、选课/退课、教师批量录入接口与错误码说明
 - [docs/deploy.md](docs/deploy.md)：Docker Compose 本地部署说明、环境变量、排障与边界（本机未装 Docker，未实跑验证）
 
@@ -342,7 +342,7 @@ UI 用例发现并修复了选课时间冲突检测失效问题：`ScoreMapper.f
 - 课程容量与防超卖：2026-12-22 补上 `t_course.capacity`（默认 50），选课锁学生行再锁课程行，在锁内用 `SELECT sid FROM t_sc WHERE cid=? FOR UPDATE` 读最新人数后判断，`EnrollPolicy.checkCapacity` 拒绝满员；新增/编辑/导入导出/课程列表/我的选课页都带容量显示；10 个学生并发抢 3 个名额的接口用例断言恰好 3 成功、7 个 409、第 4 人仍被拒。没有候补队列和抢课限流，详见 [docs/testing/capacity-and-oversell.md](docs/testing/capacity-and-oversell.md)。
 - 账号改造没做的部分：并发改密 / 批量导入未压测；只留最终密码密文，没有改密历史与审计表；密码只校验长度 ≥ 6，没有复杂度与历史不可重复；登录失败计数已落 `t_login_attempt` 表，重启/多实例共享，连续 5 次锁定 10 分钟；初始密码统一 123456 需人工分发。自动化已补齐 JUnit 78 条、接口 38 条（含容量并发抢课、并发选课与并发审批、14 条安全与权限用例）、Playwright UI 9 条。
 - 新模块的边界：客户化配置是 DB 行级 key-value，只有 5 项规则、没有配置版本/灰度；审批流是单级审批（学生提交 → 任课教师/管理员一次通过或驳回），没有多级会签/转审；outbox 投递已支持多实例安全领取：每个实例各自 `@Scheduled` 轮询，先在短事务里 `FOR UPDATE SKIP LOCKED` 选到期行并写认领者 `claim_owner` + 租约 `lease_until`，HTTP 投递在事务外，状态更新带 `claim_owner` fencing（租约被接管时更新 0 行、返回 LOST）；实例宕机租约到期后可由其他实例重新认领。边界：领取逻辑有 7 条 JUnit（含租约接管返回 LOST），**没有在真实多实例 + MySQL 集群上做过并发压测**，租约时长（默认 30s）和批次大小需按实际投递耗时调；签名密钥放在配置项里，未接 KMS；mock OA 只用于本机联调，不替代真实第三方系统联调。
-- 性能方面：2026-12-22 两轮本地 HTTP 压测，50/100/200 并发 0 失败；把访问日志改成异步批量后，200 并发 QPS 从 175–202 提到 564–1009，P95 从 1.9–2.1s 降到 0.38–0.77s；`course_list` 之前的瓶颈是整页渲染 + 前端逐个统计人数，2026-12-23 已改为 SQL 内一次带出已选人数、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引（未重新跑压测，优化后数字待复测）；“万级数据分页是毫秒级”仍只是本地单请求感受，不是生产容量结论。
+- 性能方面：2026-12-22 两轮本地 HTTP 压测，50/100/200 并发 0 失败；把访问日志改成异步批量后，200 并发 QPS 从 175–202 提到 564–1009，P95 从 1.9–2.1s 降到 0.38–0.77s；`course_list` 之前的瓶颈是整页渲染 + 前端逐个统计人数，2026-12-23 已改为 SQL 内一次带出已选人数、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引。2027-01-01 用同一脚本复测（暖机第二轮，73,062 请求 0 失败）：200 并发下 `course_list` QPS 564→889、P95 766→500ms，`my_courses` 940 QPS / P95 416ms（−7%），`enroll` 962 QPS / P95 404ms（+6%），未改动的两项波动在 ±10% 内；新起 JVM 的冷启动首轮明显偏低（`course_list` 388 QPS / P95 1196ms），只作冷启动参考，明细见 [docs/testing/load-test-report.md](docs/testing/load-test-report.md)。“万级数据分页是毫秒级”仍只是本地单请求感受，不是生产容量结论。
 
 ## Redis 缓存小实验（选做，零新增依赖）
 

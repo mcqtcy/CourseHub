@@ -1,6 +1,6 @@
 # CourseHub 本地 HTTP 压测与访问日志优化报告
 
-日期：2026-12-22（初测 + 同晚优化复测）　脚本：[`http_loadtest.py`](../../tests/load/http_loadtest.py)
+日期：2026-12-22（初测 + 同晚优化复测）；2027-01-01（索引与 SQL 优化后复测）　脚本：[`http_loadtest.py`](../../tests/load/http_loadtest.py)
 原始数据：[优化前 JSON](../../tests/load/result_20261222.json) ｜ [优化后 JSON](../../tests/load/result_20261222_after.json)
 
 ## 结论
@@ -16,7 +16,7 @@
 | `my_courses` | 201.9 → **1008.6**（5.0×） | 1883.1 → **381.0ms**（-80%） |
 | `enroll` | 197.4 → **911.0**（4.6×） | 1889.3 → **426.6ms**（-77%） |
 
-- 复测后新瓶颈在 `course_list`（约 560 QPS 封顶，另两个约 900–1200 QPS），更像是整页 Thymeleaf 渲染 / 同机抢 CPU 的上限；本轮没有再优化页面渲染。
+- 复测后新瓶颈在 `course_list`（约 560 QPS 封顶，另两个约 900–1200 QPS），更像是整页 Thymeleaf 渲染 / 同机抢 CPU 的上限；本轮没有再优化页面渲染（该瓶颈已在 2026-12-23 的 SQL 一次带出 + 索引优化后解除，见文末 2027-01-01 复测）。
 - 改动后 JUnit 76 条、接口 34 条全过（2026-12-22 当时口径；现行 78 / 38），管理员访问日志页面能正常查到新日志。
 
 ## 环境与口径
@@ -92,3 +92,48 @@
 python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \
   --levels 50,100,200 --duration 8 --json-out tests/load/result_20261222_after.json
 ```
+
+## 索引与 SQL 优化后复测（2027-01-01）
+
+背景：2026-12-23 把 `course_list` 的已选人数统计收进 SQL 一次带出、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引；此前只做过单请求感受，没有复跑压测。本次用同一脚本、同一台机器、同一实例参数（8081，`CAPTCHA_ENABLED=false`、`OUTBOX_ENABLED=false`，重新 `mvn package` 的 jar）补跑，命令：
+
+```bash
+python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \
+  --levels 50,100,200 --duration 8 --json-out tests/load/result_20270101_warm.json
+```
+
+共跑两轮：首轮是重新打包、新起 JVM 后直接压（冷启动，原始数据 [result_20270101.json](../../tests/load/result_20270101.json)）；隔 30 秒后第二轮（JVM 已预热，原始数据 [result_20270101_warm.json](../../tests/load/result_20270101_warm.json)），与 12-22 对比采用暖机轮。
+
+### 暖机第二轮（2027-01-01，同口径）
+
+单用户 P50：`course_list` 6.3ms、`my_courses` 5.7ms、`enroll` 4.3ms。
+
+| 场景 | 并发 | 请求数 | QPS | P50 | P95 | P99 |
+|---|---:|---:|---:|---:|---:|---:|
+| `course_list` | 50 | 7422 | 921.5 | 50.2ms | 97.5ms | 131.5ms |
+| `course_list` | 100 | 8330 | 1026.5 | 86.7ms | 185.5ms | 238.2ms |
+| `course_list` | 200 | 7248 | 888.9 | 188.1ms | 500.0ms | 674.0ms |
+| `my_courses` | 50 | 9532 | 1185.3 | 40.0ms | 68.9ms | 95.0ms |
+| `my_courses` | 100 | 8883 | 1099.4 | 84.0ms | 158.2ms | 203.6ms |
+| `my_courses` | 200 | 7697 | 940.3 | 192.2ms | 416.4ms | 541.1ms |
+| `enroll` | 50 | 7863 | 976.9 | 48.4ms | 83.5ms | 102.3ms |
+| `enroll` | 100 | 8248 | 1022.1 | 89.3ms | 180.2ms | 233.6ms |
+| `enroll` | 200 | 7839 | 961.8 | 186.6ms | 403.5ms | 534.4ms |
+
+9 档共 73,062 请求、0 失败。
+
+### 与 2026-12-22 优化后的同并发对比
+
+| 场景 | 并发 | QPS 12-22 → 01-01 | P95 12-22 → 01-01 |
+|---|---:|---:|---:|
+| `course_list` | 50 | 501.5 → 921.5（1.84×） | 185.4 → 97.5ms（−47%） |
+| `course_list` | 100 | 552.2 → 1026.5（1.86×） | 345.8 → 185.5ms（−46%） |
+| `course_list` | 200 | 564.2 → 888.9（1.58×） | 766.3 → 500.0ms（−35%） |
+| `my_courses` | 200 | 1008.6 → 940.3（−7%） | 381.0 → 416.4ms（+9%） |
+| `enroll` | 200 | 911.0 → 961.8（+6%） | 426.6 → 403.5ms（−5%） |
+
+结论：
+
+- `course_list` 三档并发 QPS 提升 1.6–1.9 倍、P95 降 35–47%，12-22 报告里「新瓶颈在 `course_list` 整页渲染 + 逐个统计人数」的定位已被 SQL 一次带出 + 索引解除；200 并发下三个场景回到同一量级（889–962 QPS），瓶颈转到同机压测端与服务端争 CPU。
+- `my_courses` 与 `enroll` 本轮没有相关代码改动，200 并发 QPS 波动在 ±10% 内，属于本机噪声；两者未退化，也说明对比口径可信。
+- 冷启动首轮（新 JVM 直接压，见 `result_20270101.json`）：9 档 49,025 请求 0 失败；200 并发下 `course_list` 388.1 QPS / P95 1196ms、`my_courses` 754.8 QPS / P95 528.3ms、`enroll` 765.9 QPS / P95 516.9ms；单用户 P50 是暖机轮的 3–4 倍（27.5ms vs 6.3ms），只作冷启动参考，不作为退化结论。对比数字应同口径使用（都取暖机轮，或都看冷启动）。

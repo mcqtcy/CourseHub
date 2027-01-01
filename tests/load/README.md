@@ -44,3 +44,4 @@ python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \
 - 连续跑太快可能遇到 `WinError 10048`（Windows 临时端口还在 TIME_WAIT），等 30 秒再跑。
 - 本脚本的 `enroll` 用不存在的课程，不写选课记录；真实容量与防超卖并发由 [tests/api/test_capacity_api.py](../api/test_capacity_api.py) 覆盖。
 - 2026-12-22 两轮结果与访问日志异步批量优化前后对比见 [docs/testing/load-test-report.md](../../docs/testing/load-test-report.md)（优化前 `result_20261222.json`，优化后 `result_20261222_after.json`）。
+- 2027-01-01 索引与 SQL 优化后复测：冷启动首轮 `result_20270101.json`，隔 30 秒暖机第二轮 `result_20270101_warm.json`（73,062 请求 0 失败，200 并发 QPS 889–962）；对比口径与明细同样见 [load-test-report.md](../../docs/testing/load-test-report.md) 文末。
