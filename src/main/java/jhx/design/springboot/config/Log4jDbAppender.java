@@ -29,8 +29,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public class Log4jDbAppender extends AppenderSkeleton {
 
     private static final String INSERT_SQL =
-            "INSERT INTO t_access_log(username, request_uri, request_method, ip, create_time) "
-                    + "VALUES(?, ?, ?, ?, ?)";
+            "INSERT INTO t_access_log(username, request_uri, request_method, ip, create_time, trace_id) "
+                    + "VALUES(?, ?, ?, ?, ?, ?)";
 
     private String driver;
     private String url;
@@ -76,7 +76,8 @@ public class Log4jDbAppender extends AppenderSkeleton {
                 uri,
                 emptyToDefault(parts[3], "GET"),
                 emptyToDefault(parts[4], "127.0.0.1"),
-                new Timestamp(event.getTimeStamp()));
+                new Timestamp(event.getTimeStamp()),
+                parts.length > 5 ? emptyToDefault(parts[5], "") : "");
         if (!queue.offer(record)) {
             dropped.incrementAndGet();
         }
@@ -130,6 +131,7 @@ public class Log4jDbAppender extends AppenderSkeleton {
                     ps.setString(3, r.method);
                     ps.setString(4, r.ip);
                     ps.setTimestamp(5, r.time);
+                    ps.setString(6, r.traceId);
                     ps.addBatch();
                 }
                 ps.executeBatch();
@@ -210,13 +212,15 @@ public class Log4jDbAppender extends AppenderSkeleton {
         final String method;
         final String ip;
         final Timestamp time;
+        final String traceId;
 
-        AccessRecord(String user, String uri, String method, String ip, Timestamp time) {
+        AccessRecord(String user, String uri, String method, String ip, Timestamp time, String traceId) {
             this.user = user;
             this.uri = uri;
             this.method = method;
             this.ip = ip;
             this.time = time;
+            this.traceId = traceId;
         }
     }
 }

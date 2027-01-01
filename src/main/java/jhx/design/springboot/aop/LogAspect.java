@@ -49,6 +49,8 @@ public class LogAspect {
                     User u = (User) session.getAttribute("user");
                     if (u != null) username = u.getUsername();
                 }
+                Object traceId = request.getAttribute("traceId");
+                if (traceId != null) log.setTraceId(traceId.toString());
             }
             log.setUsername(username);
             logMapper.insert(log);

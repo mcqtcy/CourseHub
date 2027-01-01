@@ -84,6 +84,11 @@ public class AccountDataMigration implements ApplicationRunner {
         ensureNormalIndex("t_course", "idx_course_tid", "tid");
         ensureNormalIndex("t_log", "idx_log_time", "create_time");
         ensureNormalIndex("t_access_log", "idx_access_time", "create_time");
+        // 链路追踪：访问日志与操作日志各带一列 trace_id（与响应头 X-Trace-Id 同值，可按 traceId 串起一次请求）
+        ensureColumn("t_log", "trace_id", "varchar(32) default null comment '请求追踪ID'");
+        ensureColumn("t_access_log", "trace_id", "varchar(32) default null comment '请求追踪ID'");
+        ensureNormalIndex("t_log", "idx_log_trace", "trace_id");
+        ensureNormalIndex("t_access_log", "idx_access_trace", "trace_id");
         // BCrypt 密文固定 60 位，老库 password 字段只有 50 位，启动时自动拓宽
         ensurePasswordColumnWidth();
         // 老库缺这两组列，mapper 会写它们：缺了新增教师/新增课程会直接报 Unknown column

@@ -58,7 +58,7 @@ mysql -u root -p < sql/course_sys.sql   # 首次建库
 | 课程推荐 | 用户协同过滤：评分矩阵 + 余弦相似度找相似学生，加权预测未选课程取 Top5，`@ResponseBody` 返回 JSON |
 | 统计图 | 各课程选课人数、成绩分数段分布（ECharts） |
 | 课程列表人数列 | 分页 SQL 内用子查询按 `t_sc(cid)` 一次带出每门课已选人数，模板直接渲染「已选人数 / 容量」；教师列表也改为 SQL 分页，不再查全表后内存过滤 |
-| 日志 | 操作日志走 AOP 切面；访问日志走 Filter，`Log4jDbAppender` 异步有界队列 + 单连接批量落库（每批 100 条 / 200ms），不再在请求线程里同步插库（2026-12-22 压测优化） |
+| 日志 | 操作日志走 AOP 切面；访问日志走 Filter，`Log4jDbAppender` 异步有界队列 + 单连接批量落库（每批 100 条 / 200ms），不再在请求线程里同步插库（2026-12-22 压测优化）；两条日志都带 `trace_id`（与响应头 `X-Trace-Id` 同值），可按 traceId 串起一次请求的访问日志与操作日志，两个日志查询页的关键字也支持按 traceId 搜（2027-01-01） |
 | 导入导出 | Apache POI，日志、课程、学生、教师都能导 |
 | 客户化配置 | `t_biz_config` 存 5 项选课业务规则（冲突校验开关、选课时间窗起止、每生选课门数上限、审批模式），管理员在 `/enroll/admin/config` 修改后下一次请求立即生效，无需改代码或重启；默认值与升级前一致 |
 | 选课申请审批 | 学生提交申请/存草稿/撤回，教师只审批自己所教课程、管理员可审全部；状态机 DRAFT→PENDING→APPROVED/REJECTED、DRAFT/PENDING→WITHDRAWN；审批用 `UPDATE … WHERE status='PENDING'` CAS 防并发重复审批，通过后在同一事务里调用选课并落库，写 `t_approval_log` 审批日志；`uk_apply_active` 唯一索引保证同一学生同一课程同时只有一张待处理申请单 |
@@ -110,8 +110,8 @@ flowchart LR
 | `t_teacher` / `t_student` | 教师、学生档案，含教工号 `t_no` / 学号 `s_no`（即登录账号） |
 | `t_course` | 课程，`tid` 关联授课教师，`capacity` 课程容量（默认 50） |
 | `t_sc` | 选课与成绩，联合主键 `(sid, cid)` |
-| `t_log` | 操作日志，AOP 写入 |
-| `t_access_log` | 访问日志，Filter 写入 |
+| `t_log` | 操作日志，AOP 写入，带 `trace_id`（索引 `idx_log_trace`） |
+| `t_access_log` | 访问日志，Filter 写入，带 `trace_id`（索引 `idx_access_trace`） |
 | `t_login_attempt` | 登录失败计数与锁定（`username` 主键、`fail_count`、`lock_until`），重启与多实例共享 |
 | `t_biz_config` | 业务规则配置 key-value（冲突校验开关、时间窗、门数上限、审批模式） |
 | `t_enroll_apply` | 选课申请单；生成列 `active_key` 仅对 DRAFT/PENDING 生成 `sid-cid`，唯一索引防重复待审单 |

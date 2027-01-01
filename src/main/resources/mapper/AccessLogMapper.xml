@@ -4,24 +4,25 @@
 <mapper namespace="jhx.design.springboot.mapper.AccessLogMapper">
 
     <insert id="insert" parameterType="jhx.design.springboot.entity.AccessLog">
-        insert into t_access_log(username, request_uri, request_method, ip, create_time)
-        values(#{username}, #{requestUri}, #{requestMethod}, #{ip}, #{createTime})
+        insert into t_access_log(username, request_uri, request_method, ip, create_time, trace_id)
+        values(#{username}, #{requestUri}, #{requestMethod}, #{ip}, #{createTime}, #{traceId})
     </insert>
 
     <select id="findAll" resultType="jhx.design.springboot.entity.AccessLog">
-        select id, username, request_uri, request_method, ip, create_time
+        select id, username, request_uri, request_method, ip, create_time, trace_id
         from t_access_log
         order by create_time desc
     </select>
 
     <select id="findByCondition" resultType="jhx.design.springboot.entity.AccessLog">
-        select id, username, request_uri, request_method, ip, create_time
+        select id, username, request_uri, request_method, ip, create_time, trace_id
         from t_access_log
         <where>
             <if test="keyword != null and keyword != ''">
                 username like concat('%', #{keyword}, '%')
                 or request_uri like concat('%', #{keyword}, '%')
                 or ip like concat('%', #{keyword}, '%')
+                or trace_id like concat('%', #{keyword}, '%')
             </if>
         </where>
         order by create_time desc
@@ -29,9 +30,9 @@
 
 
     <insert id="batchInsert" parameterType="java.util.List">
-        insert into t_access_log(username, request_uri, request_method, ip, create_time) values
+        insert into t_access_log(username, request_uri, request_method, ip, create_time, trace_id) values
         <foreach collection="list" item="item" separator=",">
-            (#{item.username}, #{item.requestUri}, #{item.requestMethod}, #{item.ip}, #{item.createTime})
+            (#{item.username}, #{item.requestUri}, #{item.requestMethod}, #{item.ip}, #{item.createTime}, #{item.traceId})
         </foreach>
     </insert>
 </mapper>

@@ -4,24 +4,25 @@
 <mapper namespace="jhx.design.springboot.mapper.LogMapper">
 
     <insert id="insert" parameterType="jhx.design.springboot.entity.Log">
-        insert into t_log(username, operation, create_time, method, params)
-        values(#{username}, #{operation}, #{createTime}, #{method}, #{params})
+        insert into t_log(username, operation, create_time, method, params, trace_id)
+        values(#{username}, #{operation}, #{createTime}, #{method}, #{params}, #{traceId})
     </insert>
 
     <select id="findAll" resultType="jhx.design.springboot.entity.Log">
-        select id, username, operation, create_time, method, params
+        select id, username, operation, create_time, method, params, trace_id
         from t_log
         order by create_time desc
     </select>
 
     <select id="findByCondition" resultType="jhx.design.springboot.entity.Log">
-        select id, username, operation, create_time, method, params
+        select id, username, operation, create_time, method, params, trace_id
         from t_log
         <where>
             <if test="keyword != null and keyword != ''">
                 username like concat('%', #{keyword}, '%')
                 or operation like concat('%', #{keyword}, '%')
                 or method like concat('%', #{keyword}, '%')
+                or trace_id like concat('%', #{keyword}, '%')
             </if>
         </where>
         order by create_time desc
@@ -29,9 +30,9 @@
 
 
     <insert id="batchInsert" parameterType="java.util.List">
-        insert into t_log(username, operation, create_time, method, params) values
+        insert into t_log(username, operation, create_time, method, params, trace_id) values
         <foreach collection="list" item="item" separator=",">
-            (#{item.username}, #{item.operation}, #{item.createTime}, #{item.method}, #{item.params})
+            (#{item.username}, #{item.operation}, #{item.createTime}, #{item.method}, #{item.params}, #{item.traceId})
         </foreach>
     </insert>
 </mapper>

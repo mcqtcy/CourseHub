@@ -9,6 +9,7 @@ public class Log {
     private Date createTime;
     private String method;
     private String params;
+    private String traceId;
 
     public Log() {}
 
@@ -24,4 +25,6 @@ public class Log {
     public void setMethod(String method) { this.method = method; }
     public String getParams() { return params; }
     public void setParams(String params) { this.params = params; }
+    public String getTraceId() { return traceId; }
+    public void setTraceId(String traceId) { this.traceId = traceId; }
 }

@@ -14,6 +14,7 @@ public class AccessLog {
     private String requestMethod;
     private String ip;
     private Date createTime;
+    private String traceId;
 
     public AccessLog() {}
 }

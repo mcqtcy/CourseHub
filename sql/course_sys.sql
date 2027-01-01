@@ -58,7 +58,9 @@ CREATE TABLE t_log (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     method VARCHAR(200),
     params TEXT,
-    KEY idx_log_time (create_time)
+    trace_id VARCHAR(32) COMMENT '请求追踪ID，与响应头 X-Trace-Id 同值',
+    KEY idx_log_time (create_time),
+    KEY idx_log_trace (trace_id)
 );
 CREATE TABLE t_access_log (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -67,7 +69,9 @@ CREATE TABLE t_access_log (
     request_method VARCHAR(10) COMMENT 'GET/POST',
     ip VARCHAR(50) COMMENT '客户端IP',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '访问时间',
-    KEY idx_access_time (create_time)
+    trace_id VARCHAR(32) COMMENT '请求追踪ID，与响应头 X-Trace-Id 同值',
+    KEY idx_access_time (create_time),
+    KEY idx_access_trace (trace_id)
 );
 CREATE TABLE t_menu (
     id INT PRIMARY KEY AUTO_INCREMENT,
