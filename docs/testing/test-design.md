@@ -2,7 +2,7 @@
 
 > 版本 1.0 · 2026-12-19
 > 需求依据：[PRD：教务选课与成绩管理](../product/PRD-教务选课与成绩管理.md)（BR-01～BR-11、§7 异常边界）与 [客户化配置、选课审批与外部集成](../enroll-approval-and-integration.md)。
-> 对应资产：JUnit 78 条 + 接口自动化 38 条 + Playwright UI 9 条（合计 125 条，2026-12-26 课程归属校验补齐后全量口径），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
+> 对应资产：JUnit 82 条 + 接口自动化 38 条 + Playwright UI 9 条（合计 129 条，2027-01-01 补限流单测后全量口径），外加安全基线扫描 17 项。本文写**怎么设计**；用例清单、执行结果、缺陷与工具说明分别见 [test-cases.md](test-cases.md)、[test-report.md](test-report.md)、[defect-record.md](defect-record.md)、[tests/api/README.md](../../tests/api/README.md)、[tools/security_scan/README.md](../../tools/security_scan/README.md)。
 
 ## 1. 范围与用例编号
 
@@ -153,7 +153,7 @@
 | 安全基线扫描 | `security_scan.py --base-url http://127.0.0.1:8081` | 复扫 **17 / 17 通过**（修复前 12 过 4 未过 1 跳过） |
 | 扫描器离线自测 | `pytest tools/security_scan/tests` | **13 / 13 通过** |
 
-JUnit 78 条分项（15 个测试类）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63；新增 `PasswordUtilTest` 3、`ButtonPermissionCatalogTest` 3、`OutboxClaimServiceTest` 3、`OutboxDispatcherTest` 4、`CourseOwnershipGuardTest` 2，合计 78。
+JUnit 82 条分项（16 个测试类）：`MD5UtilTest` 9、`UserServiceImplTest` 10、`MenuAuthorizationFilterTest` 5、`MenuAuthorizationFilterEnrollAccessTest` 5、`CourseTimeConflictTest` 5、`CourseControllerEnrollmentTest` 3、`EnrollPolicyTest` 8、`EnrollApplyStateMachineTest` 5、`IntegrationSignerTest` 6、`OutboxPolicyTest` 7，合计 63；新增 `PasswordUtilTest` 3、`ButtonPermissionCatalogTest` 3、`OutboxClaimServiceTest` 3、`OutboxDispatcherTest` 4、`CourseOwnershipGuardTest` 2，合计 78；2027-01-01 新增 `EnrollRateLimiterTest` 4，合计 82。
 
 ### 6.2 缺陷闭环
 

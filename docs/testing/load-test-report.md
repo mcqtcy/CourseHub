@@ -25,7 +25,7 @@
 |---|---|
 | 机器 | AMD Ryzen 7 4800H（8C16T）/ 15.4GB 内存 / Windows 11 |
 | 服务端 | JDK 21.0.8，内嵌 Tomcat 10.1.16，8081 端口，`target/kcsj-0.0.1-SNAPSHOT.jar` |
-| 测试实例开关 | `CAPTCHA_ENABLED=false`、`OUTBOX_ENABLED=false`，本机 MySQL `course_sys` |
+| 测试实例开关 | `CAPTCHA_ENABLED=false`、`OUTBOX_ENABLED=false`，本机 MySQL `course_sys`；2027-01-01 起新增的选课限流（默认开）复跑时用 `ENROLL_RATE_LIMIT_ENABLED=false` 关闭 |
 | 压测端 | 同一台机器 Python 3.14 纯标准库；200 个虚拟用户各自独立 `JSESSIONID` |
 | 载荷 | 每档并发持续 8s 闭环；每场景先 20 次单用户基线；两轮使用同一脚本与同一台机器 |
 
@@ -95,7 +95,7 @@ python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \
 
 ## 索引与 SQL 优化后复测（2027-01-01）
 
-背景：2026-12-23 把 `course_list` 的已选人数统计收进 SQL 一次带出、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引；此前只做过单请求感受，没有复跑压测。本次用同一脚本、同一台机器、同一实例参数（8081，`CAPTCHA_ENABLED=false`、`OUTBOX_ENABLED=false`，重新 `mvn package` 的 jar）补跑，命令：
+背景：2026-12-23 把 `course_list` 的已选人数统计收进 SQL 一次带出、教师列表走 SQL 分页，并补了 `t_sc(cid)`、`t_course(tid)`、`t_log(create_time)`、`t_access_log(create_time)` 索引；此前只做过单请求感受，没有复跑压测。本次用同一脚本、同一台机器、同一实例参数（8081，`CAPTCHA_ENABLED=false`、`OUTBOX_ENABLED=false`、`ENROLL_RATE_LIMIT_ENABLED=false`，重新 `mvn package` 的 jar）补跑，命令：
 
 ```bash
 python tests/load/http_loadtest.py --base-url http://127.0.0.1:8081 \

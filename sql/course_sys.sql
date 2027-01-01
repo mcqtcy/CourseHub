@@ -112,6 +112,22 @@ CREATE TABLE t_enroll_apply (
     KEY idx_apply_sid (sid),
     KEY idx_apply_status (status)
 );
+-- 候补队列：容量满时按申请顺序排队（WAITING），退课时同事务自动递补队首（PROMOTED / SKIPPED / CANCELLED）
+-- active_key 仅对 WAITING 生成 "sid-cid"，唯一索引保证同一学生同一课程同时只有一条候补
+CREATE TABLE t_enroll_waitlist (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    sid INT NOT NULL,
+    cid INT NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'WAITING',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    finish_time DATETIME DEFAULT NULL,
+    active_key VARCHAR(40) GENERATED ALWAYS AS (
+        CASE WHEN status = 'WAITING' THEN CONCAT(sid, '-', cid) ELSE NULL END) STORED,
+    UNIQUE KEY uk_wait_active (active_key),
+    KEY idx_wait_cid (cid, status, create_time),
+    KEY idx_wait_sid (sid, status)
+);
 -- 审批日志：谁把申请单从什么状态改成了什么状态
 CREATE TABLE t_approval_log (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -158,7 +174,8 @@ INSERT INTO t_biz_config(conf_key, conf_value, conf_desc) VALUES
 ('enroll.window.start', '', '选课时间窗开始（yyyy-MM-dd HH:mm:ss，留空不限）'),
 ('enroll.window.end', '', '选课时间窗结束（yyyy-MM-dd HH:mm:ss，留空不限）'),
 ('enroll.max_courses', '0', '每名学生已选课程门数上限，0 表示不限'),
-('enroll.approval.required', '0', '选课审批模式：1 开启后直接选课被拒、需提交申请单 / 0 关闭');
+('enroll.approval.required', '0', '选课审批模式：1 开启后直接选课被拒、需提交申请单 / 0 关闭'),
+('enroll.waitlist.enabled', '1', '容量满时进入候补队列：1 开启（退课时自动递补）/ 0 关闭（满员直接提示）');
 
 -- 管理员：登录账号固定为 admin
 INSERT INTO t_user(username, password, salt, role, ref_id, real_name) VALUES

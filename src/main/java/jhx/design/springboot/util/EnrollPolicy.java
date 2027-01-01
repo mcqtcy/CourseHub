@@ -18,6 +18,7 @@ public final class EnrollPolicy {
     public static final String K_WINDOW_END = "enroll.window.end";
     public static final String K_MAX_COURSES = "enroll.max_courses";
     public static final String K_APPROVAL = "enroll.approval.required";
+    public static final String K_WAITLIST = "enroll.waitlist.enabled";
 
     private static final DateTimeFormatter DATE_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -35,6 +36,7 @@ public final class EnrollPolicy {
         m.put(K_WINDOW_END, "");
         m.put(K_MAX_COURSES, "0");
         m.put(K_APPROVAL, "0");
+        m.put(K_WAITLIST, "1");
         return m;
     }
 
@@ -45,6 +47,7 @@ public final class EnrollPolicy {
             case K_WINDOW_END: return "选课时间窗结束（yyyy-MM-dd HH:mm:ss，留空不限）";
             case K_MAX_COURSES: return "每名学生已选课程门数上限，0 表示不限";
             case K_APPROVAL: return "选课审批模式：1 开启后直接选课被拒、需提交申请单 / 0 关闭";
+            case K_WAITLIST: return "容量满时进入候补队列：1 开启（退课时自动递补）/ 0 关闭（满员直接提示）";
             default: return key;
         }
     }

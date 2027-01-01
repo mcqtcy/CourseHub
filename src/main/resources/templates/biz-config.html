@@ -61,6 +61,14 @@
             </select>
             <div class="hint">开启后学生直接选课会被拦截并引导到「我的选课申请」，教师审批通过后自动落选课。</div>
         </div>
+        <div class="cfg-row">
+            <label for="waitlistEnabled">容量满时进候补队列</label>
+            <select id="waitlistEnabled">
+                <option value="1" th:selected="${cfg['enroll.waitlist.enabled'] == '1'}">开启（默认，满员进候补、退课自动递补）</option>
+                <option value="0" th:selected="${cfg['enroll.waitlist.enabled'] == '0'}">关闭（满员直接提示容量已满）</option>
+            </select>
+            <div class="hint">开启后课程满员时选课进入候补队列，有人退课时按排队顺序在同事务内自动递补；关闭后满员直接返回容量已满提示。</div>
+        </div>
         <div style="margin-top:8px">
             <button type="button" class="btn btn-edit" onclick="saveConfig()">保存配置</button>
             <span id="saveMsg" style="margin-left:10px;font-size:13px;color:#67c23a"></span>
@@ -74,7 +82,8 @@ function saveConfig() {
         'enroll.window.start': document.getElementById('windowStart').value,
         'enroll.window.end': document.getElementById('windowEnd').value,
         'enroll.max_courses': document.getElementById('maxCourses').value,
-        'enroll.approval.required': document.getElementById('approvalRequired').value
+        'enroll.approval.required': document.getElementById('approvalRequired').value,
+        'enroll.waitlist.enabled': document.getElementById('waitlistEnabled').value
     };
     var body = Object.keys(params).map(function (k) {
         return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);

@@ -137,6 +137,19 @@ public class AccountDataMigration implements ApplicationRunner {
                 + "CASE WHEN status IN ('DRAFT','PENDING') THEN CONCAT(sid, '-', cid) ELSE NULL END) STORED,"
                 + "UNIQUE KEY uk_apply_active (active_key),"
                 + "KEY idx_apply_sid (sid), KEY idx_apply_status (status))");
+        // 候补队列：容量满时按申请顺序排队，退课时同事务自动递补队首
+        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_enroll_waitlist ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "sid INT NOT NULL, cid INT NOT NULL,"
+                + "status VARCHAR(16) NOT NULL DEFAULT 'WAITING',"
+                + "create_time DATETIME DEFAULT CURRENT_TIMESTAMP,"
+                + "update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+                + "finish_time DATETIME DEFAULT NULL,"
+                + "active_key VARCHAR(40) GENERATED ALWAYS AS ("
+                + "CASE WHEN status = 'WAITING' THEN CONCAT(sid, '-', cid) ELSE NULL END) STORED,"
+                + "UNIQUE KEY uk_wait_active (active_key),"
+                + "KEY idx_wait_cid (cid, status, create_time),"
+                + "KEY idx_wait_sid (sid, status))");
         jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS t_approval_log ("
                 + "id INT PRIMARY KEY AUTO_INCREMENT,"
                 + "apply_id INT NOT NULL, action VARCHAR(16) NOT NULL,"
@@ -170,6 +183,7 @@ public class AccountDataMigration implements ApplicationRunner {
         seedConfig("enroll.window.end", "", "选课时间窗结束（yyyy-MM-dd HH:mm:ss，留空不限）");
         seedConfig("enroll.max_courses", "0", "每名学生已选课程门数上限，0 表示不限");
         seedConfig("enroll.approval.required", "0", "选课审批模式：1 开启后直接选课被拒、需提交申请单 / 0 关闭");
+        seedConfig("enroll.waitlist.enabled", "1", "容量满时进入候补队列：1 开启（退课时自动递补）/ 0 关闭（满员直接提示）");
         // 新菜单：选课审批（教师）、我的选课申请（学生）；业务规则配置与集成对账仅管理员可见
         ensureMenu("选课审批", "/enroll/pending");
         ensureMenu("我的选课申请", "/enroll/my");

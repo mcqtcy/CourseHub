@@ -79,4 +79,4 @@
 
 - 接口自动化：`tests/api/`（38 条：test_api_coursehub 13 + test_enroll_approval_api 10 + test_security_api 14 + test_capacity_api 1）
 - UI 自动化：`tests/ui/test_ui_coursehub.py`（9 条）
-- 单元测试：`src/test/java`（78 条，15 个测试类）
+- 单元测试：`src/test/java`（82 条，16 个测试类）

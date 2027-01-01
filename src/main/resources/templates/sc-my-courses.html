@@ -45,6 +45,27 @@
             </tr>
         </table>
 
+        <div th:if="${not #lists.isEmpty(waitlist)}" style="margin-top:24px">
+            <h4>我的候补（<span th:text="${waitlist.size()}">0</span> 门）</h4>
+            <table>
+                <tr>
+                    <th>课程编号</th><th>课程名称</th><th>学分</th><th>授课教师</th><th>排队位置</th><th>操作</th>
+                </tr>
+                <tr th:each="w : ${waitlist}">
+                    <td th:text="${w.cid}"></td>
+                    <td th:text="${w.cname}"></td>
+                    <td th:text="${w.credit}"></td>
+                    <td th:text="${w.tname}"></td>
+                    <td th:text="|第 ${w.rank} 位|"></td>
+                    <td>
+                        <button type="button" class="btn btn-del"
+                                th:attr="data-cid=${w.cid}" onclick="cancelWait(this)">取消候补</button>
+                    </td>
+                </tr>
+            </table>
+            <p class="note">有人退课时，排在队首且符合选课规则的同学由系统自动递补；轮到时若不满足规则（已选满 / 时间冲突）会顺延给下一位。</p>
+        </div>
+
         <h4 style="margin-top:24px">可选课程（<span th:text="${available.size()}">0</span> 门）</h4>
         <table>
             <tr>
@@ -62,7 +83,13 @@
                 <td>
                     <button type="button" class="btn btn-add" th:if="${c.capacity == null or c.enrolled lt c.capacity}"
                             th:attr="data-cid=${c.cid}" onclick="enrollCourse(this)">选课</button>
-                    <span th:if="${c.capacity != null and c.enrolled ge c.capacity}" style="color:#b33a3a">已满</span>
+                    <span th:if="${c.capacity != null and c.enrolled ge c.capacity and not #lists.contains(waitCids, c.cid)}"
+                          style="color:#b33a3a">已满</span>
+                    <button type="button" class="btn btn-add"
+                            th:if="${c.capacity != null and c.enrolled ge c.capacity and not #lists.contains(waitCids, c.cid)}"
+                            th:attr="data-cid=${c.cid}" onclick="enrollCourse(this)">加入候补</button>
+                    <span th:if="${c.capacity != null and c.enrolled ge c.capacity and #lists.contains(waitCids, c.cid)}"
+                          style="color:#e6a23c">候补中</span>
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(available)}">
@@ -77,6 +104,20 @@ function enrollCourse(btn) {
     var cid = btn.getAttribute("data-cid");
     var xhr = new XMLHttpRequest();
     xhr.open("POST", "/sc/enroll?cid=" + cid, true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var res = JSON.parse(xhr.responseText);
+            alert(res.msg);
+            if (res.code === 200) location.reload();
+        }
+    };
+    xhr.send();
+}
+function cancelWait(btn) {
+    var cid = btn.getAttribute("data-cid");
+    if (!confirm("确认取消这门课程的候补？")) return;
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/sc/waitlist/cancel?cid=" + cid, true);
     xhr.onreadystatechange = function () {
         if (xhr.readyState === 4 && xhr.status === 200) {
             var res = JSON.parse(xhr.responseText);

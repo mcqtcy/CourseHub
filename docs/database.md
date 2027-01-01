@@ -1,6 +1,6 @@
 # 数据库设计
 
-14 张表，建表脚本在 [`sql/course_sys.sql`](../sql/course_sys.sql)。按用途分四组：账号与权限（4 张）、教学业务（4 张）、审计日志（2 张）、选课审批与集成（4 张）。
+15 张表，建表脚本在 [`sql/course_sys.sql`](../sql/course_sys.sql)。按用途分四组：账号与权限（4 张）、教学业务（4 张）、审计日志（2 张）、选课审批与集成（5 张）。
 
 ## ER 图
 
@@ -14,6 +14,8 @@ erDiagram
     t_course ||--o{ t_sc : "被选"
     t_student ||--o{ t_enroll_apply : "提交申请"
     t_course ||--o{ t_enroll_apply : "被申请"
+    t_student ||--o{ t_enroll_waitlist : "候补"
+    t_course ||--o{ t_enroll_waitlist : "候补"
     t_enroll_apply ||--o{ t_approval_log : "审批记录"
 
     t_user {
@@ -107,6 +109,16 @@ erDiagram
         datetime finish_time
     }
 
+    t_enroll_waitlist {
+        int id PK
+        int sid "FK -> t_student.sid"
+        int cid "FK -> t_course.cid"
+        varchar status "WAITING/PROMOTED/SKIPPED/CANCELLED"
+        varchar active_key UK "仅 WAITING 生成 sid-cid"
+        datetime create_time
+        datetime finish_time
+    }
+
     t_approval_log {
         int id PK
         int apply_id "FK -> t_enroll_apply.id"
@@ -143,8 +155,9 @@ erDiagram
 | `t_log` | 审计 | 操作日志 | AOP 切面写，带方法名和参数快照 |
 | `t_access_log` | 审计 | 访问日志 | `AccessLogFilter` 写，请求级，带 IP 和 URI |
 | `t_login_attempt` | 账号权限 | 登录失败计数与锁定 | `username` 为主键，`fail_count` / `lock_until` 落库，重启与多实例共享，连续失败 5 次锁定 10 分钟 |
-| `t_biz_config` | 审批与集成 | 选课业务规则配置 | key-value 存 5 项规则，管理员改完下一次请求即生效，无需改代码或重启 |
+| `t_biz_config` | 审批与集成 | 选课业务规则配置 | key-value 存 6 项规则（含满员候补开关 `enroll.waitlist.enabled`），管理员改完下一次请求即生效，无需改代码或重启 |
 | `t_enroll_apply` | 审批与集成 | 选课申请单 | 状态机 DRAFT→PENDING→APPROVED/REJECTED/WITHDRAWN；生成列 `active_key` + 唯一索引 `uk_apply_active` 保证同一学生同一课程同时只有一张待审单 |
+| `t_enroll_waitlist` | 审批与集成 | 候补队列 | 容量满时入队（WAITING），退课同事务递补队首（PROMOTED），轮到但规则不满足顺延（SKIPPED），本人可取消（CANCELLED）；生成列 `active_key` + 唯一索引 `uk_wait_active` 保证同一学生同一课程同时只有一条候补 |
 | `t_approval_log` | 审批与集成 | 审批日志 | 记动作、前后状态、操作人与意见，按 `apply_id` 建索引 |
 | `t_integration_outbox` | 审批与集成 | 集成 outbox | `event_id` 幂等键；`claim_owner` + `lease_until` 租约支持多实例安全领取，`next_retry_time` + `retry_count` 做指数退避，超限转 DEAD |
 
@@ -175,6 +188,8 @@ erDiagram
 | `uk_apply_active (active_key)` | `t_enroll_apply` | 同一学生同一课程只能有一张待审单 |
 | `idx_apply_sid (sid)` / `idx_apply_status (status)` | `t_enroll_apply` | 我的申请列表、按状态筛待审单 |
 | `idx_log_apply (apply_id)` | `t_approval_log` | 审批日志按申请单查 |
+| `uk_wait_active (active_key)` | `t_enroll_waitlist` | 同一学生同一课程同时只能有一条 WAITING 候补 |
+| `idx_wait_cid (cid, status, create_time)` / `idx_wait_sid (sid, status)` | `t_enroll_waitlist` | 退课递补取队首、我的候补列表 |
 | `idx_outbox_status (status, next_retry_time)` / `idx_outbox_claim (status, next_retry_time, lease_until)` | `t_integration_outbox` | 定时任务扫到期行、多实例 `FOR UPDATE SKIP LOCKED` 领取 |
 
-唯一约束还有 `t_user.username`、`t_teacher.t_no`、`t_student.s_no`、`t_integration_outbox.event_id`。14 张表、万级数据的量级下，分页和图表统计都在毫秒级。
+唯一约束还有 `t_user.username`、`t_teacher.t_no`、`t_student.s_no`、`t_integration_outbox.event_id`。15 张表、万级数据的量级下，分页和图表统计都在毫秒级。

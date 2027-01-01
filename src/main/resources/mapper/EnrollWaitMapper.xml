@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jhx.design.springboot.mapper.EnrollWaitMapper">
+
+    <resultMap id="WaitMap" type="jhx.design.springboot.entity.EnrollWait">
+        <id column="id" property="id"/>
+        <result column="sid" property="sid"/>
+        <result column="cid" property="cid"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="finish_time" property="finishTime"/>
+        <result column="cname" property="cname"/>
+        <result column="credit" property="credit"/>
+        <result column="tname" property="tname"/>
+        <result column="wait_rank" property="rank"/>
+    </resultMap>
+
+    <insert id="insert">
+        insert into t_enroll_waitlist(sid, cid, status) values (#{sid}, #{cid}, 'WAITING')
+    </insert>
+
+    <select id="findWaiting" resultMap="WaitMap">
+        select id, sid, cid, status,
+               date_format(create_time, '%Y-%m-%d %H:%i:%s') as create_time
+        from t_enroll_waitlist
+        where sid = #{sid} and cid = #{cid} and status = 'WAITING'
+        limit 1
+    </select>
+
+    <!-- 锁定读：队首候补；调用方已持有课程行锁，同一课程的退课递补是串行的 -->
+    <select id="lockNextWaiting" resultMap="WaitMap">
+        select id, sid, cid, status,
+               date_format(create_time, '%Y-%m-%d %H:%i:%s') as create_time
+        from t_enroll_waitlist
+        where cid = #{cid} and status = 'WAITING'
+        order by create_time, id
+        limit 1
+        for update
+    </select>
+
+    <select id="findActiveBySid" resultMap="WaitMap">
+        select w.id, w.sid, w.cid, w.status,
+               date_format(w.create_time, '%Y-%m-%d %H:%i:%s') as create_time,
+               c.cname as cname, c.credit as credit, t.t_name as tname,
+               (select count(*) from t_enroll_waitlist w2
+                 where w2.cid = w.cid and w2.status = 'WAITING'
+                   and (w2.create_time &lt; w.create_time
+                        or (w2.create_time = w.create_time and w2.id &lt;= w.id))) as wait_rank
+        from t_enroll_waitlist w
+                 left join t_course c on w.cid = c.cid
+                 left join t_teacher t on c.tid = t.tid
+        where w.sid = #{sid} and w.status = 'WAITING'
+        order by w.create_time, w.id
+    </select>
+
+    <update id="cancel">
+        update t_enroll_waitlist
+        set status = 'CANCELLED', finish_time = now()
+        where sid = #{sid} and cid = #{cid} and status = 'WAITING'
+    </update>
+
+    <update id="markStatus">
+        update t_enroll_waitlist
+        set status = #{status}, finish_time = now()
+        where id = #{id} and status = 'WAITING'
+    </update>
+
+    <select id="countWaiting" resultType="java.lang.Integer">
+        select count(*) from t_enroll_waitlist where cid = #{cid} and status = 'WAITING'
+    </select>
+</mapper>

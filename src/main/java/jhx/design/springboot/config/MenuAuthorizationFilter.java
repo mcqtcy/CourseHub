@@ -72,6 +72,7 @@ public class MenuAuthorizationFilter extends AccessControlFilter {
     // 学生自助服务路径：只允许这几个精确接口，sid 一律由服务端从会话解析
     private boolean isSelfService(String uri) {
         return "/sc/enroll".equals(uri) || "/sc/drop".equals(uri)
+                || "/sc/waitlist/cancel".equals(uri)
                 || "/sc/myCourses".equals(uri) || "/sc/report".equals(uri)
                 || "/enroll/my".equals(uri) || "/enroll/api/my".equals(uri)
                 || "/enroll/apply".equals(uri) || "/enroll/draft".equals(uri)

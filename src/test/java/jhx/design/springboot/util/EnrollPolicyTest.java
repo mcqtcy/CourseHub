@@ -21,7 +21,8 @@ class EnrollPolicyTest {
         assertEquals("", d.get(EnrollPolicy.K_WINDOW_END));
         assertEquals("0", d.get(EnrollPolicy.K_MAX_COURSES));
         assertEquals("0", d.get(EnrollPolicy.K_APPROVAL));
-        assertEquals(5, d.size());
+        assertEquals("1", d.get(EnrollPolicy.K_WAITLIST));
+        assertEquals(6, d.size());
     }
 
     @Test

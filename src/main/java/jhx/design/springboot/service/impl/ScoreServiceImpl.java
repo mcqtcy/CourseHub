@@ -4,8 +4,10 @@ import jhx.design.springboot.service.ScoreService;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import jhx.design.springboot.entity.Course;
+import jhx.design.springboot.entity.EnrollWait;
 import jhx.design.springboot.entity.Score;
 import jhx.design.springboot.mapper.CourseMapper;
+import jhx.design.springboot.mapper.EnrollWaitMapper;
 import jhx.design.springboot.mapper.ScoreMapper;
 import jhx.design.springboot.service.BizConfigService;
 import jhx.design.springboot.util.EnrollPolicy;
@@ -23,6 +25,8 @@ public class ScoreServiceImpl implements ScoreService {
     private ScoreMapper scoreMapper;
     @Autowired
     private CourseMapper courseMapper;
+    @Autowired
+    private EnrollWaitMapper waitMapper;
     @Autowired
     private BizConfigService bizConfigService;
     @Override
@@ -46,16 +50,31 @@ public class ScoreServiceImpl implements ScoreService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean enroll(Integer sid, Integer cid) {
-        if (sid == null || cid == null) return false;
+        return "OK".equals(doEnroll(sid, cid, false));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String enrollOrWaitlist(Integer sid, Integer cid) {
+        return doEnroll(sid, cid, true);
+    }
+
+    /**
+     * 选课共用实现。allowWaitlist=false 时容量满直接抛错（审批落选课等旧入口行为不变）；
+     * allowWaitlist=true 且候补开关开启时，容量满进候补队列（时间窗/门数/冲突规则对候补同样生效）。
+     */
+    private String doEnroll(Integer sid, Integer cid, boolean allowWaitlist) {
+        if (sid == null || cid == null) return "FAIL";
         // 同一学生的选课事务串行化：锁学生行，防止并发提交两门时间冲突课程时都通过检查
         scoreMapper.lockStudentForUpdate(sid);
         // 同一门课的选课再串行化：先锁课程行，再读最新已选人数，防止并发抢最后一个名额超卖
         Course target = courseMapper.lockByIdForUpdate(cid);
-        if (target == null) return false;                                // 课程不存在
-        if (scoreMapper.findBySidAndCid(sid, cid) != null) return false; // 已选，防重复
+        if (target == null) return "FAIL";                                // 课程不存在
+        if (scoreMapper.findBySidAndCid(sid, cid) != null) return "FAIL"; // 已选，防重复
         String capacityErr = EnrollPolicy.checkCapacity(
                 target.getCapacity(), scoreMapper.lockEnrolledStudentIds(cid).size());
-        if (capacityErr != null) {
+        boolean full = capacityErr != null;
+        if (full && !allowWaitlist) {
             throw new IllegalArgumentException(capacityErr);
         }
         // 客户化业务规则（t_biz_config，改完即时生效）：时间窗、门数上限、冲突校验开关
@@ -77,25 +96,116 @@ public class ScoreServiceImpl implements ScoreService {
                 }
             }
         }
+        if (full) {
+            if (!bizConfigService.waitlistEnabled()) {
+                throw new IllegalArgumentException(capacityErr);      // 候补关闭：保持原提示
+            }
+            if (waitMapper.findWaiting(sid, cid) != null) {
+                return "WAITLISTED_ALREADY";                          // 已在候补，不重复插
+            }
+            try {
+                waitMapper.insert(sid, cid);
+            } catch (DuplicateKeyException e) {
+                // 并发重复提交候补：active_key 唯一索引兜底，按已在候补处理
+                return "WAITLISTED_ALREADY";
+            }
+            return "WAITLISTED";
+        }
         Score sc = new Score();
         sc.setSid(sid);
         sc.setCid(cid);
         try {
-            return scoreMapper.add(sc) > 0;
+            return scoreMapper.add(sc) > 0 ? "OK" : "FAIL";
         } catch (DuplicateKeyException e) {
             // 并发重复提交同一课程时主键 (sid, cid) 兜底，按已选过处理，返回统一业务错误而非 500 异常页
-            return false;
+            return "FAIL";
         }
     }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean drop(Integer sid, Integer cid) {
         if (sid == null || cid == null) return false;
         scoreMapper.lockStudentForUpdate(sid);
+        // 与选课保持同样的加锁顺序（学生行 → 课程行），退课与递补、选课之间串行化
+        Course target = courseMapper.lockByIdForUpdate(cid);
         Score sc = scoreMapper.findBySidAndCid(sid, cid);
         if (sc == null) return false;                    // 没选这门课
         if (sc.getScore() != null) return false;         // 已有成绩，不允许退（防止抹掉成绩）
-        return scoreMapper.delete(sid, cid) > 0;
+        boolean ok = scoreMapper.delete(sid, cid) > 0;
+        if (ok && target != null) {
+            promoteWaitlist(target);                     // 退课腾出的空位同事务递补给队首
+        }
+        return ok;
+    }
+
+    /**
+     * 候补递补：按 create_time, id 顺序取队首，满足全部规则者补进 t_sc，状态置 PROMOTED；
+     * 不满足（已选过/时间冲突/达门数上限/时间窗外）的置 SKIPPED 继续看下一位，直到空位用完或队空。
+     * 递补过程已持有课程行锁，同一课程的并发退课串行；不再额外锁候补者的学生行，规则按当前快照判断。
+     */
+    private void promoteWaitlist(Course target) {
+        if (!bizConfigService.waitlistEnabled()) return;
+        Integer cid = target.getCid();
+        while (true) {
+            String capErr = EnrollPolicy.checkCapacity(target.getCapacity(),
+                    scoreMapper.lockEnrolledStudentIds(cid).size());
+            if (capErr != null) return;                  // 没有空位
+            EnrollWait w = waitMapper.lockNextWaiting(cid);
+            if (w == null) return;                       // 没人候补
+            boolean ok = canPromote(w.getSid(), target);
+            if (ok) {
+                Score sc = new Score();
+                sc.setSid(w.getSid());
+                sc.setCid(cid);
+                try {
+                    ok = scoreMapper.add(sc) > 0;
+                } catch (DuplicateKeyException e) {
+                    ok = false;                          // 递补前已选上同一门课
+                }
+            }
+            if (ok) {
+                waitMapper.markStatus(w.getId(), "PROMOTED");
+                return;                                  // 一个空位递补一人
+            }
+            waitMapper.markStatus(w.getId(), "SKIPPED");
+        }
+    }
+
+    /** 候补递补前的规则复核（与选课同一套规则，只是不锁候补者学生行）。 */
+    private boolean canPromote(Integer sid, Course target) {
+        try {
+            if (scoreMapper.findBySidAndCid(sid, target.getCid()) != null) return false;
+            if (EnrollPolicy.checkWindow(bizConfigService.windowStart(),
+                    bizConfigService.windowEnd(), LocalDateTime.now()) != null) return false;
+            List<Course> selected = scoreMapper.findSelectedCourses(sid);
+            if (EnrollPolicy.checkMaxCourses(bizConfigService.maxCourses(), selected.size()) != null) return false;
+            if (bizConfigService.conflictCheckEnabled()) {
+                for (Course sc : selected) {
+                    if (target.hasTimeConflict(sc)) return false;
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @Override
+    public List<EnrollWait> findMyWaitlist(Integer sid) {
+        return sid == null ? new ArrayList<EnrollWait>() : waitMapper.findActiveBySid(sid);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean cancelWaitlist(Integer sid, Integer cid) {
+        if (sid == null || cid == null) return false;
+        return waitMapper.cancel(sid, cid) > 0;
+    }
+
+    @Override
+    public int countWaiting(Integer cid) {
+        return cid == null ? 0 : waitMapper.countWaiting(cid);
     }
     @Override
     public Map<String, Object> myReport(Integer sid) {

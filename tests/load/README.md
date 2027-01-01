@@ -9,10 +9,12 @@
 ```bash
 set CAPTCHA_ENABLED=false
 set OUTBOX_ENABLED=false
+set ENROLL_RATE_LIMIT_ENABLED=false
 java -jar target/kcsj-0.0.1-SNAPSHOT.jar --server.port=8081
 ```
 
-2. 确认测试账号 `20240001 / 123456`、学生 sid=1 的种子选课（cid 1/5/6/7）还在。
+2. `ENROLL_RATE_LIMIT_ENABLED=false` 关闭每学生选课限流（默认开启，同一虚拟用户 10 秒内超过 5 次选课/退课会返回 429，压测 `enroll` 场景会失真）。
+3. 确认测试账号 `20240001 / 123456`、学生 sid=1 的种子选课（cid 1/5/6/7）还在。
 
 ## 运行
 

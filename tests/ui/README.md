@@ -4,13 +4,14 @@
 
 ## 为什么用测试实例
 
-登录页有图形验证码。测试实例用 `CAPTCHA_ENABLED=false` 关闭验证码校验（`application.yml` 默认仍为 `true`，日常运行不受影响），不要直接用 8080 正式实例跑。
+登录页有图形验证码。测试实例用 `CAPTCHA_ENABLED=false` 关闭验证码校验，并用 `ENROLL_RATE_LIMIT_ENABLED=false` 关闭选课限流（一条用例里同一学生连续选课/退课可能超过默认 10 秒 5 次的上限）；`application.yml` 默认仍为开启，日常运行不受影响。不要直接用 8080 正式实例跑。
 
 ## 启动测试实例（8081 端口，不打断日常 8080）
 
 ```powershell
 # 在 CourseHub 目录
 $env:CAPTCHA_ENABLED = "false"
+$env:ENROLL_RATE_LIMIT_ENABLED = "false"
 mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
 ```
 

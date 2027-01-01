@@ -43,6 +43,11 @@ public class BizConfigService {
         return EnrollPolicy.toBool(get(EnrollPolicy.K_APPROVAL), false);
     }
 
+    /** 容量满时是否允许进候补队列（默认开启）。 */
+    public boolean waitlistEnabled() {
+        return EnrollPolicy.toBool(get(EnrollPolicy.K_WAITLIST), true);
+    }
+
     public int maxCourses() {
         return EnrollPolicy.toInt(get(EnrollPolicy.K_MAX_COURSES), 0);
     }

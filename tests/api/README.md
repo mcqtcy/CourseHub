@@ -1,6 +1,6 @@
 # CourseHub 接口自动化测试（pytest + requests）
 
-38 条 HTTP 接口用例，与 JUnit 单测（78 条）、Playwright UI 测试（9 条）组成三层测试，合计 125 条。
+38 条 HTTP 接口用例，与 JUnit 单测（82 条）、Playwright UI 测试（9 条）组成三层测试，合计 129 条。
 
 ## 覆盖范围
 
@@ -48,8 +48,9 @@
 ## 运行
 
 ```powershell
-# 测试实例使用 8081 并关闭验证码（不要用 8080 日常实例）
+# 测试实例使用 8081 并关闭验证码与选课限流（不要用 8080 日常实例）
 $env:CAPTCHA_ENABLED = "false"
+$env:ENROLL_RATE_LIMIT_ENABLED = "false"
 mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
 
 # 安装依赖（可复用 tests/ui 的 venv）

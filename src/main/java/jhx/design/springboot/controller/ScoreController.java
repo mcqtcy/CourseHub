@@ -6,6 +6,8 @@ import jhx.design.springboot.entity.Score;
 import jhx.design.springboot.entity.Course;
 import jhx.design.springboot.entity.Student;
 import jhx.design.springboot.entity.User;
+import jhx.design.springboot.entity.EnrollWait;
+import jhx.design.springboot.service.EnrollRateLimiter;
 import jhx.design.springboot.service.ScoreService;
 import jhx.design.springboot.util.ButtonPermissionCatalog;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
@@ -40,6 +42,8 @@ public class ScoreController {
     private jhx.design.springboot.service.BizConfigService bizConfigService;
     @Autowired
     private CourseOwnershipGuard courseOwnershipGuard;
+    @Autowired
+    private EnrollRateLimiter enrollRateLimiter;
 
     @GetMapping("/list")
     public String list(@RequestParam(defaultValue = "1") int pageNum,
@@ -86,6 +90,11 @@ public class ScoreController {
         Integer sid = user != null && user.isStudent() ? user.getRefId() : null;
         model.addAttribute("selected", sid == null ? new ArrayList<Course>() : scoreService.findSelectedCourses(sid));
         model.addAttribute("available", sid == null ? new ArrayList<Course>() : scoreService.findUnselectedCourses(sid));
+        List<EnrollWait> waitlist = sid == null ? new ArrayList<EnrollWait>() : scoreService.findMyWaitlist(sid);
+        model.addAttribute("waitlist", waitlist);
+        List<Integer> waitCids = new ArrayList<>();
+        for (EnrollWait w : waitlist) waitCids.add(w.getCid());
+        model.addAttribute("waitCids", waitCids);
         model.addAttribute("bound", sid != null);
         return "sc-my-courses";
     }
@@ -97,14 +106,21 @@ public class ScoreController {
         if (user == null || !user.isStudent() || user.getRefId() == null) {
             return result(403, "当前账号未绑定学生信息，无法选课");
         }
+        // 每学生限流：滑动窗口内选课/退课请求过多直接 429，防脚本刷名额
+        long waitSeconds = enrollRateLimiter.tryAcquire(user.getRefId());
+        if (waitSeconds > 0) {
+            return result(429, "操作太频繁，请 " + waitSeconds + " 秒后再试");
+        }
         // 审批模式（客户化配置开启）：直接选课被拒，引导学生走「我的选课申请」提交申请单
         if (bizConfigService.approvalRequired()) {
             return result(409, "当前为审批模式：请到「我的选课申请」提交选课申请，审批通过后自动落选课");
         }
         try {
-            boolean ok = scoreService.enroll(user.getRefId(), cid);
-            if (!ok) return result(500, "选课失败：课程不存在或已选过该课程");
-            return result(200, "选课成功");
+            String outcome = scoreService.enrollOrWaitlist(user.getRefId(), cid);
+            if ("OK".equals(outcome)) return result(200, "选课成功");
+            if ("WAITLISTED".equals(outcome)) return result(200, "课程已满，已加入候补；退课时按候补顺序自动递补");
+            if ("WAITLISTED_ALREADY".equals(outcome)) return result(200, "你已在候补队列中，有人退课时按顺序自动递补");
+            return result(500, "选课失败：课程不存在或已选过该课程");
         } catch (IllegalArgumentException e) {
             return result(409, e.getMessage());
         }
@@ -117,9 +133,30 @@ public class ScoreController {
         if (user == null || !user.isStudent() || user.getRefId() == null) {
             return result(403, "当前账号未绑定学生信息，无法退课");
         }
+        long waitSeconds = enrollRateLimiter.tryAcquire(user.getRefId());
+        if (waitSeconds > 0) {
+            return result(429, "操作太频繁，请 " + waitSeconds + " 秒后再试");
+        }
         boolean ok = scoreService.drop(user.getRefId(), cid);
         if (!ok) return result(500, "退课失败：未选该课程或已有成绩不可退");
         return result(200, "退课成功");
+    }
+
+    /** 取消候补：只取消自己正在排队的候补记录（sid 由会话解析）。 */
+    @PostMapping("/waitlist/cancel")
+    @ResponseBody
+    public Map<String, Object> cancelWaitlist(@RequestParam Integer cid, HttpSession session) {
+        User user = (User) session.getAttribute("user");
+        if (user == null || !user.isStudent() || user.getRefId() == null) {
+            return result(403, "当前账号未绑定学生信息，无法操作候补");
+        }
+        long waitSeconds = enrollRateLimiter.tryAcquire(user.getRefId());
+        if (waitSeconds > 0) {
+            return result(429, "操作太频繁，请 " + waitSeconds + " 秒后再试");
+        }
+        boolean ok = scoreService.cancelWaitlist(user.getRefId(), cid);
+        if (!ok) return result(500, "取消候补失败：没有正在排队的候补记录");
+        return result(200, "已取消候补");
     }
 
     @GetMapping("/report")

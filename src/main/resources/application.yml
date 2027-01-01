@@ -54,6 +54,12 @@ pagehelper:
 coursehub:
   captcha:
     enabled: ${CAPTCHA_ENABLED:true}
+  # 选课/退课每学生限流（滑动窗口，选课与退课共用额度）；压测等场景可用 ENROLL_RATE_LIMIT_ENABLED=false 关闭
+  enroll:
+    rate-limit:
+      enabled: ${ENROLL_RATE_LIMIT_ENABLED:true}
+      max-per-window: ${ENROLL_RATE_LIMIT_MAX:5}
+      window-seconds: ${ENROLL_RATE_LIMIT_WINDOW_SECONDS:10}
   # 审批结果回调外部 OA：默认打到本机 mock OA（tools/mock_oa/MockOaServer.java，端口 18080）
   integration:
     oa-url: ${OA_CALLBACK_URL:http://127.0.0.1:18080/oa/enroll-callback}
